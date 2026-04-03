@@ -3,10 +3,6 @@ withDefaults(
   defineProps<{
     title: string
     hint?: string
-    /**
-     * side：左右栏 — 四角 L + 顶扫描线（青）
-     * center：中间栏 — 顶双轨光带 + 侧肋 + 紫青点缀
-     */
     variant?: 'side' | 'center'
   }>(),
   { variant: 'side' },
@@ -14,355 +10,213 @@ withDefaults(
 </script>
 
 <template>
-  <section class="screen-panel" :class="`screen-panel--${variant}`">
+  <section class="sp" :class="[`sp--${variant}`]">
     <span
       v-for="p in ['tl', 'tr', 'bl', 'br'] as const"
       :key="p"
-      class="screen-panel__corner"
-      :class="[`screen-panel__corner--${p}`, `screen-panel__corner--${variant}`]"
+      class="sp__corner"
+      :class="`sp__corner--${p}`"
       aria-hidden="true"
     />
-    <template v-if="variant === 'center'">
-      <span class="screen-panel__rail screen-panel__rail--left" aria-hidden="true" />
-      <span class="screen-panel__rail screen-panel__rail--right" aria-hidden="true" />
-    </template>
 
-    <header class="screen-panel__head" :class="`screen-panel__head--${variant}`">
-      <div class="screen-panel__title-wrap">
-        <span class="screen-panel__accent" :class="`screen-panel__accent--${variant}`" aria-hidden="true" />
-        <span class="screen-panel__title">{{ title }}</span>
+    <header class="sp__head">
+      <div class="sp__head-bg" aria-hidden="true">
+        <span class="sp__chevron" />
+        <span class="sp__head-gradient" />
       </div>
-      <span v-if="hint" class="screen-panel__hint">{{ hint }}</span>
+      <div class="sp__head-row">
+        <span class="sp__icon-dot" aria-hidden="true" />
+        <span class="sp__title">{{ title }}</span>
+        <span v-if="hint" class="sp__hint">{{ hint }}</span>
+      </div>
     </header>
-    <div class="screen-panel__body">
+
+    <div class="sp__body">
       <slot />
     </div>
   </section>
 </template>
 
 <style scoped>
-/* ========== 基础 ========== */
-.screen-panel {
+.sp {
+  --sp-cyan: rgba(0, 229, 255, 0.55);
+  --sp-green: rgba(0, 255, 157, 0.4);
   position: relative;
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border-radius: 0.375rem;
-  padding: 0.5rem 0.6rem 0.55rem;
+  border-radius: 2px;
+  padding: 0.45rem 0.55rem 0.5rem;
   overflow: hidden;
+  background: rgba(0, 20, 26, 0.55);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(0, 229, 255, 0.2);
+  box-shadow:
+    0 0 24px rgba(0, 229, 255, 0.06),
+    inset 0 0 48px rgba(0, 30, 36, 0.25);
 }
 
-.screen-panel__head {
+.sp--center {
+  border-color: rgba(0, 255, 157, 0.22);
+  box-shadow:
+    0 0 32px rgba(0, 255, 157, 0.08),
+    inset 0 0 56px rgba(0, 40, 32, 0.2);
+}
+
+.sp__corner {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  z-index: 3;
+  pointer-events: none;
+  border-color: var(--sp-cyan);
+  box-sizing: border-box;
+  filter: drop-shadow(0 0 4px rgba(0, 229, 255, 0.5));
+}
+
+.sp__corner--tl {
+  top: 0;
+  left: 0;
+  border-top: 2px solid;
+  border-left: 2px solid;
+}
+.sp__corner--tr {
+  top: 0;
+  right: 0;
+  border-top: 2px solid;
+  border-right: 2px solid;
+}
+.sp__corner--bl {
+  bottom: 0;
+  left: 0;
+  border-bottom: 2px solid;
+  border-left: 2px solid;
+}
+.sp__corner--br {
+  bottom: 0;
+  right: 0;
+  border-bottom: 2px solid;
+  border-right: 2px solid;
+}
+
+.sp--center .sp__corner {
+  border-color: var(--sp-green);
+  filter: drop-shadow(0 0 4px rgba(0, 255, 157, 0.4));
+}
+
+.sp__head {
   position: relative;
   z-index: 1;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.4rem;
-  padding-bottom: 0.35rem;
+  margin: -0.15rem -0.25rem 0.4rem -0.25rem;
+  min-height: 1.85rem;
 }
 
-.screen-panel__title-wrap {
+.sp__head-bg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: stretch;
+  pointer-events: none;
+}
+
+.sp__chevron {
+  width: 0;
+  height: 0;
+  margin-top: 0.15rem;
+  margin-left: 0.1rem;
+  border-style: solid;
+  border-width: 10px 0 10px 14px;
+  border-color: transparent transparent transparent rgba(0, 229, 255, 0.75);
+  filter: drop-shadow(0 0 6px rgba(0, 229, 255, 0.5));
+  flex-shrink: 0;
+}
+
+.sp--center .sp__chevron {
+  border-left-color: rgba(0, 255, 157, 0.75);
+  filter: drop-shadow(0 0 6px rgba(0, 255, 157, 0.45));
+}
+
+.sp__head-gradient {
+  flex: 1;
+  margin-left: -2px;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 229, 255, 0.22) 0%,
+    rgba(0, 229, 255, 0.06) 35%,
+    rgba(0, 255, 157, 0.04) 70%,
+    transparent 100%
+  );
+  clip-path: polygon(0 0, 100% 0, 98% 100%, 0 100%);
+  border-bottom: 1px solid rgba(0, 229, 255, 0.2);
+}
+
+.sp--center .sp__head-gradient {
+  background: linear-gradient(
+    90deg,
+    rgba(0, 255, 157, 0.18) 0%,
+    rgba(0, 229, 255, 0.06) 50%,
+    transparent 100%
+  );
+  border-bottom-color: rgba(0, 255, 157, 0.18);
+}
+
+.sp__head-row {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  min-width: 0;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.6rem;
+  padding: 0.2rem 0.35rem 0.15rem 1.65rem;
 }
 
-.screen-panel__title {
+.sp__icon-dot {
+  position: absolute;
+  left: 1.15rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--sp-cyan);
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.85);
+  animation: spDotPulse 2.2s ease-in-out infinite;
+}
+
+.sp--center .sp__icon-dot {
+  background: var(--sp-green);
+  box-shadow: 0 0 10px rgba(0, 255, 157, 0.75);
+}
+
+@keyframes spDotPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.sp__title {
   font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  color: #e0f2fe;
+  letter-spacing: 0.12em;
+  color: #e0fffa;
+  text-shadow: 0 0 12px rgba(0, 229, 255, 0.25);
 }
 
-.screen-panel__hint {
-  font-size: 0.625rem;
-  color: rgba(226, 232, 240, 0.42);
+.sp__hint {
+  font-size: 0.6rem;
+  color: rgba(160, 220, 210, 0.45);
+  letter-spacing: 0.04em;
 }
 
-.screen-panel__body {
+.sp__body {
   position: relative;
   z-index: 1;
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-}
-
-/* ========== 左右栏 variant：side ========== */
-.screen-panel--side {
-  background: linear-gradient(145deg, rgba(8, 28, 52, 0.72), rgba(4, 14, 28, 0.55));
-  border: 1px solid rgba(34, 211, 238, 0.22);
-  box-shadow:
-    0 0 0 1px rgba(15, 23, 42, 0.45) inset,
-    0 12px 36px rgba(0, 0, 0, 0.35);
-  animation: screenPanelGlowSide 5.5s ease-in-out infinite;
-}
-
-@keyframes screenPanelGlowSide {
-  0%,
-  100% {
-    border-color: rgba(34, 211, 238, 0.22);
-    box-shadow:
-      0 0 0 1px rgba(15, 23, 42, 0.45) inset,
-      0 12px 36px rgba(0, 0, 0, 0.35),
-      0 0 0 rgba(34, 211, 238, 0);
-  }
-  50% {
-    border-color: rgba(56, 189, 248, 0.38);
-    box-shadow:
-      0 0 0 1px rgba(15, 23, 42, 0.45) inset,
-      0 12px 36px rgba(0, 0, 0, 0.35),
-      0 0 18px rgba(34, 211, 238, 0.15);
-  }
-}
-
-.screen-panel--side::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 2px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(34, 211, 238, 0.2),
-    rgba(56, 189, 248, 0.75),
-    rgba(167, 139, 250, 0.45),
-    rgba(34, 211, 238, 0.2),
-    transparent
-  );
-  background-size: 200% 100%;
-  animation: screenPanelScanSide 4s linear infinite;
-  pointer-events: none;
-}
-
-@keyframes screenPanelScanSide {
-  0% {
-    background-position: 0% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-
-.screen-panel__corner--side {
-  width: 12px;
-  height: 12px;
-  border-color: rgba(34, 211, 238, 0.75);
-  filter: drop-shadow(0 0 4px rgba(34, 211, 238, 0.45));
-}
-
-.screen-panel__head--side {
-  border-bottom: 1px solid rgba(34, 211, 238, 0.18);
-}
-
-.screen-panel__accent--side {
-  width: 3px;
-  height: 0.95rem;
-  border-radius: 2px;
-  background: linear-gradient(180deg, #22d3ee, rgba(34, 211, 238, 0.25));
-  box-shadow: 0 0 10px rgba(34, 211, 238, 0.55);
-}
-
-.screen-panel--side .screen-panel__title {
-  animation: screenPanelTitleGlowCyan 3.2s ease-in-out infinite;
-}
-
-@keyframes screenPanelTitleGlowCyan {
-  0%,
-  100% {
-    text-shadow: 0 0 8px rgba(34, 211, 238, 0.25);
-  }
-  50% {
-    text-shadow: 0 0 16px rgba(34, 211, 238, 0.55);
-  }
-}
-
-/* ========== 中间栏 variant：center ========== */
-.screen-panel--center {
-  background: linear-gradient(160deg, rgba(18, 12, 40, 0.55), rgba(6, 18, 42, 0.72));
-  border: 1px solid rgba(167, 139, 250, 0.28);
-  box-shadow:
-    0 0 0 1px rgba(15, 23, 42, 0.5) inset,
-    0 0 28px rgba(167, 139, 250, 0.12),
-    0 16px 40px rgba(0, 0, 0, 0.4);
-  animation: screenPanelGlowHub 6s ease-in-out infinite;
-}
-
-@keyframes screenPanelGlowHub {
-  0%,
-  100% {
-    border-color: rgba(167, 139, 250, 0.26);
-    box-shadow:
-      0 0 0 1px rgba(15, 23, 42, 0.5) inset,
-      0 0 20px rgba(167, 139, 250, 0.08),
-      0 16px 40px rgba(0, 0, 0, 0.4);
-  }
-  50% {
-    border-color: rgba(250, 204, 21, 0.22);
-    box-shadow:
-      0 0 0 1px rgba(15, 23, 42, 0.5) inset,
-      0 0 32px rgba(250, 204, 21, 0.1),
-      0 16px 40px rgba(0, 0, 0, 0.4);
-  }
-}
-
-/* 顶双轨光带 */
-.screen-panel--center::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 4px;
-  background: linear-gradient(
-    90deg,
-    rgba(250, 204, 21, 0.15),
-    rgba(34, 211, 238, 0.55),
-    rgba(167, 139, 250, 0.5),
-    rgba(34, 211, 238, 0.45),
-    rgba(250, 204, 21, 0.12)
-  );
-  background-size: 220% 100%;
-  animation: screenPanelScanHub 5.5s ease-in-out infinite;
-  pointer-events: none;
-  box-shadow: 0 1px 0 rgba(34, 211, 238, 0.35);
-}
-
-.screen-panel__rail {
-  position: absolute;
-  top: 8px;
-  bottom: 8px;
-  width: 2px;
-  border-radius: 2px;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0.9;
-}
-
-.screen-panel__rail--left {
-  left: 6px;
-  background: linear-gradient(
-    180deg,
-    rgba(250, 204, 21, 0.45),
-    transparent 38%,
-    transparent 62%,
-    rgba(34, 211, 238, 0.38)
-  );
-  box-shadow: 0 0 10px rgba(34, 211, 238, 0.15);
-}
-
-.screen-panel__rail--right {
-  right: 6px;
-  background: linear-gradient(
-    180deg,
-    rgba(167, 139, 250, 0.4),
-    transparent 40%,
-    transparent 60%,
-    rgba(250, 204, 21, 0.2)
-  );
-  box-shadow: 0 0 10px rgba(167, 139, 250, 0.12);
-}
-
-.screen-panel--center .screen-panel__body,
-.screen-panel--center .screen-panel__head {
-  position: relative;
-  z-index: 1;
-}
-
-.screen-panel__corner--center {
-  width: 11px;
-  height: 11px;
-  border-color: rgba(250, 204, 21, 0.55);
-  filter: drop-shadow(0 0 5px rgba(250, 204, 21, 0.35));
-}
-
-.screen-panel__head--center {
-  border-bottom: 1px solid rgba(51, 65, 85, 0.4);
-  box-shadow: 0 1px 0 rgba(34, 211, 238, 0.2);
-}
-
-.screen-panel__accent--center {
-  width: 4px;
-  height: 1rem;
-  border-radius: 1px;
-  background: linear-gradient(180deg, #fde68a, #22d3ee 55%, #a78bfa);
-  box-shadow:
-    0 0 12px rgba(250, 204, 21, 0.35),
-    0 0 8px rgba(34, 211, 238, 0.4);
-}
-
-.screen-panel--center .screen-panel__title {
-  animation: screenPanelTitleGlowHub 3.5s ease-in-out infinite;
-}
-
-@keyframes screenPanelTitleGlowHub {
-  0%,
-  100% {
-    text-shadow:
-      0 0 8px rgba(250, 204, 21, 0.2),
-      0 0 10px rgba(167, 139, 250, 0.25);
-  }
-  50% {
-    text-shadow:
-      0 0 14px rgba(34, 211, 238, 0.45),
-      0 0 12px rgba(250, 204, 21, 0.25);
-  }
-}
-
-@keyframes screenPanelScanHub {
-  0%,
-  100% {
-    background-position: 0% 0;
-    opacity: 1;
-  }
-  50% {
-    background-position: 100% 0;
-    opacity: 0.92;
-  }
-}
-
-/* L 型角标定位（两 variant 共用结构） */
-.screen-panel__corner {
-  position: absolute;
-  pointer-events: none;
-  z-index: 2;
-  box-sizing: border-box;
-}
-
-.screen-panel__corner--tl {
-  top: 0;
-  left: 0;
-  border-top: 2px solid;
-  border-left: 2px solid;
-  border-top-left-radius: 2px;
-}
-
-.screen-panel__corner--tr {
-  top: 0;
-  right: 0;
-  border-top: 2px solid;
-  border-right: 2px solid;
-  border-top-right-radius: 2px;
-}
-
-.screen-panel__corner--bl {
-  bottom: 0;
-  left: 0;
-  border-bottom: 2px solid;
-  border-left: 2px solid;
-  border-bottom-left-radius: 2px;
-}
-
-.screen-panel__corner--br {
-  bottom: 0;
-  right: 0;
-  border-bottom: 2px solid;
-  border-right: 2px solid;
-  border-bottom-right-radius: 2px;
 }
 </style>

@@ -1,0 +1,15 @@
+<view class="page list">
+  <text class="muted list__hint">点击条目进入奶牛档案（与 Web 后台 mock 数据一致）</text>
+  <scroll-view class="list__scroll" scroll-y>
+    <view
+      wx:for="{{cows}}"
+      wx:key="id"
+      class="list__item card"
+      data-id="{{item.id}}"
+      bindtap="onPick"
+    >
+      <text class="list__tag">{{item.earTag}}</text>
+      <text class="list__meta">{{item.breed}} · {{item.farmerName}}</text>
+    </view>
+  </scroll-view>
+</view>

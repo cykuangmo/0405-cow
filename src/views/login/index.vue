@@ -26,15 +26,6 @@ const smsCode = ref('')
 const countdown = ref(0)
 let countdownTimer: ReturnType<typeof setInterval> | null = null
 
-const QR_N = 21
-const qrCells = Array.from({ length: QR_N * QR_N }, (_, i) => {
-  const x = i % QR_N
-  const y = Math.floor(i / QR_N)
-  const corners = (x < 7 && y < 7) || (x > 13 && y < 7) || (x < 7 && y > 13)
-  if (corners) return (x + y) % 2 === 0
-  return (x * 13 + y * 17 + x * y) % 3 !== 0
-})
-
 const sendCodeLabel = computed(() =>
   countdown.value > 0 ? t('login.sendCodeCountdown', { n: countdown.value }) : t('login.sendCode'),
 )
@@ -95,7 +86,7 @@ async function handleLogin() {
 </script>
 
 <template>
-  <div class="login-page flex min-h-screen w-full bg-[#0a1920]">
+  <div class="login-page flex min-h-screen w-full">
     <div class="absolute right-6 top-6 z-20">
       <LanguageSwitch variant="dark" />
     </div>
@@ -103,16 +94,15 @@ async function handleLogin() {
     <!-- 左侧背景（约 70%） -->
     <div class="login-page__hero relative min-h-screen min-w-0 flex-[7] max-lg:hidden">
       <img src="/login-bg.png" alt="" class="absolute inset-0 h-full w-full object-cover" />
+      <div class="login-page__hero-scrim" aria-hidden="true" />
     </div>
 
     <!-- 右侧登录区（约 30%） -->
-    <aside
-      class="login-page__panel relative flex min-h-screen w-full min-w-0 flex-[3] flex-col justify-between px-10 py-12 text-white max-lg:flex-1 max-lg:px-8"
-      style="background: rgba(10, 25, 35, 0.88)"
-    >
-      <div class="flex flex-1 flex-col justify-center">
-        <header class="mb-10">
-          <h1 class="m-0 text-xl font-semibold leading-snug tracking-wide text-white">
+    <aside class="login-page__panel relative flex min-h-screen w-full min-w-0 flex-[3] flex-col px-10 py-12 max-lg:flex-1 max-lg:px-8">
+      <div class="login-page__panel-glow" aria-hidden="true" />
+      <div class="relative z-[1] flex flex-1 flex-col justify-center text-white">
+        <header class="login-page__header mb-10">
+          <h1 class="login-page__title m-0 text-xl font-semibold leading-snug tracking-wide">
             {{ t('login.title') }}
           </h1>
         </header>
@@ -121,24 +111,16 @@ async function handleLogin() {
         <div class="mb-8 flex gap-8 border-b border-white/15">
           <button
             type="button"
-            class="login-tab -mb-px border-b-2 pb-3 text-[15px] transition-colors"
-            :class="
-              mode === 'account'
-                ? 'border-[#22c55e] font-medium text-white'
-                : 'border-transparent text-white/75 hover:text-white'
-            "
+            class="login-tab -mb-px border-b-2 border-transparent pb-3 text-[15px] transition-colors"
+            :class="mode === 'account' ? 'login-tab--active' : 'login-tab--idle'"
             @click="mode = 'account'"
           >
             {{ t('login.tabAccount') }}
           </button>
           <button
             type="button"
-            class="login-tab -mb-px border-b-2 pb-3 text-[15px] transition-colors"
-            :class="
-              mode === 'sms'
-                ? 'border-[#22c55e] font-medium text-white'
-                : 'border-transparent text-white/75 hover:text-white'
-            "
+            class="login-tab -mb-px border-b-2 border-transparent pb-3 text-[15px] transition-colors"
+            :class="mode === 'sms' ? 'login-tab--active' : 'login-tab--idle'"
             @click="mode = 'sms'"
           >
             {{ t('login.tabSms') }}
@@ -147,7 +129,7 @@ async function handleLogin() {
 
         <form class="flex flex-col gap-6" @submit.prevent="handleLogin">
           <template v-if="mode === 'account'">
-            <div class="login-field flex items-baseline gap-3 border-b border-white/35 pb-2 focus-within:border-[#22c55e]">
+            <div class="login-field flex items-baseline gap-3 pb-2">
               <label class="w-24 shrink-0 text-[15px] text-white/95">{{ t('login.account') }}</label>
               <input
                 v-model="username"
@@ -157,7 +139,7 @@ async function handleLogin() {
                 class="min-w-0 flex-1 border-0 bg-transparent py-1 text-[15px] text-white outline-none placeholder:text-white/45"
               />
             </div>
-            <div class="login-field flex items-baseline gap-3 border-b border-white/35 pb-2 focus-within:border-[#22c55e]">
+            <div class="login-field flex items-baseline gap-3 pb-2">
               <label class="w-24 shrink-0 text-[15px] text-white/95">{{ t('login.password') }}</label>
               <input
                 v-model="password"
@@ -170,7 +152,7 @@ async function handleLogin() {
           </template>
 
           <template v-else>
-            <div class="login-field flex items-baseline gap-3 border-b border-white/35 pb-2 focus-within:border-[#22c55e]">
+            <div class="login-field flex items-baseline gap-3 pb-2">
               <label class="w-24 shrink-0 text-[15px] text-white/95">{{ t('login.phone') }}</label>
               <input
                 v-model="phone"
@@ -182,9 +164,7 @@ async function handleLogin() {
                 class="min-w-0 flex-1 border-0 bg-transparent py-1 text-[15px] text-white outline-none placeholder:text-white/45"
               />
             </div>
-            <div
-              class="login-field flex items-baseline gap-3 border-b border-white/35 pb-2 focus-within:border-[#22c55e]"
-            >
+            <div class="login-field flex items-baseline gap-3 pb-2">
               <label class="w-24 shrink-0 text-[15px] text-white/95">{{ t('login.smsCode') }}</label>
               <input
                 v-model="smsCode"
@@ -208,35 +188,15 @@ async function handleLogin() {
 
           <NButton
             attr-type="submit"
+            type="primary"
             :loading="loading"
-            :color="'#22c55e'"
-            :text-color="'#ffffff'"
-            class="login-submit mt-2 !h-11 !rounded-md !text-[16px] !font-medium"
+            class="login-submit mt-2 !h-11 !rounded-lg !text-[16px] !font-medium"
             block
           >
             {{ t('login.submit') }}
           </NButton>
         </form>
       </div>
-
-      <footer class="mt-10 flex items-end gap-4 pt-4 max-sm:flex-col max-sm:items-start">
-        <svg
-          class="h-[4.5rem] w-[4.5rem] shrink-0 bg-white p-0.5"
-          :viewBox="`0 0 ${QR_N} ${QR_N}`"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-        >
-          <rect
-            v-for="(on, i) in qrCells"
-            :key="i"
-            :x="i % QR_N"
-            :y="Math.floor(i / QR_N)"
-            width="1"
-            height="1"
-            :fill="on ? '#000' : '#fff'"
-          />
-        </svg>
-      </footer>
     </aside>
 
     <!-- 小屏：背景叠在整页下方 -->
@@ -249,5 +209,78 @@ async function handleLogin() {
 <style scoped>
 .login-page {
   position: relative;
+  background: #070f14;
+}
+
+.login-page__hero-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    rgba(8, 22, 28, 0.12) 0%,
+    rgba(12, 40, 48, 0.38) 42%,
+    rgba(6, 18, 26, 0.62) 100%
+  );
+}
+
+.login-page__panel {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(165deg, rgba(14, 36, 46, 0.94) 0%, rgba(8, 22, 30, 0.97) 55%, rgba(6, 16, 22, 0.99) 100%);
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: -16px 0 56px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(20px);
+}
+
+.login-page__panel-glow {
+  position: absolute;
+  inset: -40% -20% auto 30%;
+  height: 55%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--theme-primary, #679d3f) 35%, transparent) 0%,
+    transparent 68%
+  );
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.login-page__title {
+  color: #fff;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.35);
+}
+
+.login-tab--active {
+  border-bottom-color: var(--theme-primary, #679d3f) !important;
+  font-weight: 600;
+  color: #fff;
+}
+
+.login-tab--idle {
+  color: rgba(255, 255, 255, 0.76);
+}
+
+.login-tab--idle:hover {
+  color: #fff;
+}
+
+.login-field {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.32);
+  transition: border-color 0.2s ease;
+}
+
+.login-field:focus-within {
+  border-bottom-color: var(--theme-primary, #679d3f);
+}
+
+.login-link {
+  color: var(--theme-primary, #679d3f);
+  font-weight: 500;
+}
+
+.login-submit {
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--theme-primary, #679d3f) 35%, transparent);
 }
 </style>

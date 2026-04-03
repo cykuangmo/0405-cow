@@ -26,13 +26,26 @@ function saveStorage(data: ThemeStorage) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
 }
 
+/** #RRGGBB → "r, g, b" 供 Element Plus var(--el-color-primary-rgb) 混色 */
+function hexToRgbTriplet(hex: string): string {
+  const h = hex.replace('#', '')
+  const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16)
+  const r = (n >> 16) & 0xff
+  const g = (n >> 8) & 0xff
+  const b = n & 0xff
+  return `${r}, ${g}, ${b}`
+}
+
 function applyPresetToDocument(preset: ThemePreset) {
   if (typeof document === 'undefined') return
   const root = document.documentElement
-  root.style.setProperty('--theme-primary', preset.primary)
+  const p = preset.primary
+  root.style.setProperty('--theme-primary', p)
   root.style.setProperty('--theme-primary-hover', preset.primaryHover)
   root.style.setProperty('--theme-primary-pressed', preset.primaryPressed)
   root.style.setProperty('--theme-primary-suppl', preset.primarySuppl)
+  root.style.setProperty('--el-color-primary', p)
+  root.style.setProperty('--el-color-primary-rgb', hexToRgbTriplet(p))
 }
 
 export const useThemeStore = defineStore('theme', () => {

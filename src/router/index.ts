@@ -1,7 +1,10 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import MainLayout from '@/layouts/MainLayout.vue'
 import ScreenLayout from '@/layouts/ScreenLayout.vue'
+import MobileShellLayout from '@/layouts/MobileShellLayout.vue'
+import MobileAppChromeLayout from '@/layouts/MobileAppChromeLayout.vue'
 import { menuConfig, type MenuItemConfig } from './menu'
+import { mobileAppRouteChildren } from './mobileAppRoutes'
 import { getStoredToken } from '@/stores/auth'
 
 function flattenRoutes(items: MenuItemConfig[]): RouteRecordRaw[] {
@@ -25,6 +28,49 @@ function flattenRoutes(items: MenuItemConfig[]): RouteRecordRaw[] {
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
+    {
+      path: '/trace/public/:code',
+      name: 'trace-public',
+      meta: { public: true, titleKey: 'route.tracePublic' },
+      component: () => import('@/views/trace/h5/TracePublicH5View.vue'),
+    },
+    {
+      path: '/trace/private/:code',
+      name: 'trace-private',
+      meta: { public: true, titleKey: 'route.tracePrivate' },
+      component: () => import('@/views/trace/h5/TracePrivateH5View.vue'),
+    },
+    {
+      path: '/trace/mock/:page',
+      name: 'trace-mock',
+      meta: { public: true, titleKey: 'route.traceMock' },
+      component: () => import('@/views/trace/h5/TraceMockShortcutView.vue'),
+    },
+    {
+      path: '/trace/share/:cowId',
+      name: 'trace-share',
+      meta: { public: true, titleKey: 'route.traceShare' },
+      component: () => import('@/views/trace/TraceCowArchiveView.vue'),
+    },
+    {
+      path: '/mobile',
+      component: MobileShellLayout,
+      meta: { titleKey: 'route.mobileWeapp' },
+      children: [
+        {
+          path: '',
+          name: 'mobile-weapp',
+          meta: { titleKey: 'route.mobileWeapp' },
+          component: () => import('@/views/mobile/MobileWeappPortalView.vue'),
+        },
+        {
+          path: 'app',
+          component: MobileAppChromeLayout,
+          redirect: '/mobile/app/dashboard',
+          children: mobileAppRouteChildren,
+        },
+      ],
+    },
     {
       path: '/login',
       name: 'login',
@@ -58,6 +104,7 @@ const router = createRouter({
       component: MainLayout,
       redirect: '/dashboard',
       children: [
+        { path: 'project/management', redirect: '/project/task' },
         ...flattenRoutes(menuConfig),
         {
           path: 'base/cow/farmer/:farmerId',
@@ -66,10 +113,10 @@ const router = createRouter({
           component: () => import('@/views/base/CowFarmerDetailView.vue'),
         },
         {
-          path: 'base/region/township/:townshipId',
-          name: 'base-region-township',
-          meta: { titleKey: 'route.regionTownship' },
-          component: () => import('@/views/base/RegionTownshipView.vue'),
+          path: 'trace/archive/:cowId',
+          name: 'trace-archive',
+          meta: { titleKey: 'route.traceCowArchive' },
+          component: () => import('@/views/trace/TraceCowArchiveView.vue'),
         },
       ],
     },
@@ -78,6 +125,10 @@ const router = createRouter({
 
 router.beforeEach((to) => {
   const token = getStoredToken()
+
+  if (to.meta.public === true) {
+    return true
+  }
 
   if (to.path === '/login') {
     if (token) return '/dashboard'
@@ -89,6 +140,11 @@ router.beforeEach((to) => {
   }
 
   return true
+})
+
+router.afterEach((to) => {
+  const mobileShell = to.path === '/mobile' || to.path.startsWith('/mobile/')
+  document.documentElement.classList.toggle('mobile-shell-active', mobileShell)
 })
 
 export default router

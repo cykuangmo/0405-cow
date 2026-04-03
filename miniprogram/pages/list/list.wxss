@@ -1,0 +1,28 @@
+.list__hint {
+  display: block;
+  margin-bottom: 20rpx;
+  padding: 0 4rpx;
+}
+
+.list__scroll {
+  max-height: calc(100vh - 200rpx);
+}
+
+.list__item {
+  padding: 28rpx 32rpx;
+  margin-bottom: 20rpx;
+}
+
+.list__tag {
+  display: block;
+  font-size: 32rpx;
+  font-weight: 600;
+  color: var(--primary);
+  margin-bottom: 8rpx;
+}
+
+.list__meta {
+  display: block;
+  font-size: 26rpx;
+  color: rgba(0, 0, 0, 0.55);
+}

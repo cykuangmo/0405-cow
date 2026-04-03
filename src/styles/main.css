@@ -8,10 +8,10 @@
     'Helvetica Neue',
     Arial,
     sans-serif;
-  line-height: 1.5;
+  line-height: 1.55;
   font-weight: 400;
   color: #1d2129;
-  background: #f7f8fa;
+  background: #f2f4f0;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -21,6 +21,16 @@
   --theme-primary-hover: #7aaf58;
   --theme-primary-pressed: #5a8338;
   --theme-primary-suppl: #5a8338;
+
+  --app-surface: #f2f4f0;
+  --app-surface-elevated: #ffffff;
+  --app-border: #e8eae5;
+  --app-header-shadow: 0 1px 0 rgba(15, 23, 42, 0.04), 0 4px 18px rgba(15, 23, 42, 0.05);
+  --app-card-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 8px 32px rgba(15, 23, 42, 0.05);
+  --app-radius-lg: 0.625rem;
+
+  /* Element Plus 默认主色（与牧场绿一致；切换主题时由 JS 覆盖） */
+  --el-color-primary: #679d3f;
 }
 
 :root[data-locale='bo'] {
@@ -44,9 +54,26 @@ body,
   min-height: 100%;
 }
 
+/* 微信小程序风格手机演示页：解除桌面端 min-width，避免横向被撑开 */
+html.mobile-shell-active body {
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+html.mobile-shell-active #app {
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
 body {
   min-width: 80rem;
-  background: #f7f8fa;
+  background-color: var(--app-surface);
+  background-image:
+    radial-gradient(ellipse 90% 55% at 8% -5%, color-mix(in srgb, var(--theme-primary) 9%, transparent), transparent 50%),
+    radial-gradient(ellipse 70% 45% at 96% 12%, color-mix(in srgb, var(--theme-primary) 6%, transparent), transparent 45%),
+    linear-gradient(180deg, #f5f7f3 0%, var(--app-surface) 38%, #eef1ec 100%);
+  background-attachment: fixed;
 }
 
 a {
@@ -75,8 +102,11 @@ select {
   justify-content: space-between;
   height: 3.5rem;
   padding: 0 1.25rem;
-  background: #ffffff !important;
-  border-bottom: 0.0625rem solid #e5e6eb !important;
+  background: linear-gradient(180deg, #ffffff 0%, #fcfdfb 100%) !important;
+  border-bottom: 0.0625rem solid var(--app-border) !important;
+  box-shadow: var(--app-header-shadow);
+  position: relative;
+  z-index: 20;
 }
 
 .app-topbar__left {
@@ -118,9 +148,10 @@ select {
 
 .app-topbar__name {
   font-size: calc(1rem + 2px);
-  font-weight: 600;
+  font-weight: 650;
   line-height: 1;
   color: #1d2129;
+  letter-spacing: 0.02em;
   white-space: nowrap;
 }
 
@@ -156,10 +187,12 @@ select {
 
 .app-body {
   height: calc(100vh - 3.5rem);
+  background: linear-gradient(180deg, #f4f6f2 0%, #eef1ec 100%) !important;
 }
 
 .app-sidebar {
-  background: #ffffff !important;
+  background: linear-gradient(180deg, #ffffff 0%, #fafcf8 55%, #f6f9f4 100%) !important;
+  box-shadow: 4px 0 28px rgba(15, 23, 42, 0.04);
 }
 
 .app-sidebar .n-menu .n-menu-item-content {
@@ -177,12 +210,24 @@ select {
   line-height: 1 !important;
 }
 
+.app-sidebar .n-menu-item-content {
+  border-radius: 0.5rem !important;
+  margin: 0.125rem 0.25rem;
+}
+
+.app-sidebar .n-submenu .n-menu-item-content {
+  margin-left: 0.125rem;
+  margin-right: 0.375rem;
+}
+
 /* ---- Tab Bar (Chrome style) ---- */
 
 .tab-bar {
-  background: #f7f8fa;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, transparent 100%);
   padding: 0.5rem 1.25rem 0 1.25rem;
   flex-shrink: 0;
+  border-bottom: 1px solid rgba(232, 234, 229, 0.85);
+  backdrop-filter: blur(8px);
 }
 
 .tab-bar__scroll {
@@ -206,17 +251,22 @@ select {
   min-width: 7.5rem;
   font-size: 0.8125rem;
   color: #86909c;
-  background: #edeef0;
+  background: rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(232, 234, 229, 0.9);
+  border-bottom: none;
   border-radius: 0.5rem 0.5rem 0 0;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: background 0.15s, color 0.15s;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease;
   position: relative;
 }
 
 .tab-item:hover {
-  background: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.88);
   color: #4e5969;
 }
 
@@ -224,6 +274,7 @@ select {
   background: #ffffff;
   color: var(--theme-primary, #679d3f);
   font-weight: 500;
+  box-shadow: 0 -2px 0 0 var(--theme-primary, #679d3f);
 }
 
 .tab-item--active:hover {
@@ -283,13 +334,35 @@ select {
 
 .app-content {
   min-width: 0;
+  padding-bottom: 1.5rem !important;
+}
+
+.app-sidebar .n-menu .n-menu-item-group-title {
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  font-size: 0.6875rem;
+  opacity: 0.92;
 }
 
 /* ---- Page Card (placeholder) ---- */
 
 .page-card {
   min-height: calc(100vh - 10rem);
-  border-radius: 0 0.5rem 0.5rem 0.5rem;
+  border-radius: 0 0.625rem 0.625rem 0.625rem;
+  border: 1px solid rgba(232, 234, 229, 0.95) !important;
+  box-shadow: var(--app-card-shadow);
+  overflow: hidden;
+}
+
+.app-content .n-card.page-card .n-card-header {
+  padding: 0.875rem 1.25rem;
+  border-bottom: 1px solid var(--app-border);
+  background: linear-gradient(180deg, #ffffff 0%, #fafcf8 100%);
+}
+
+.app-content .n-card.page-card .n-card-header__main {
+  font-size: calc(1rem + 1px);
+  letter-spacing: 0.02em;
 }
 
 .page-card__content {
@@ -332,4 +405,102 @@ select {
 .page-table-wrap {
   width: 100%;
   min-width: 0;
+}
+
+/* ---- Naive 表格（列表页） ---- */
+
+.app-content .n-data-table {
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.app-content .n-data-table .n-data-table-tr:not(.n-data-table-tr--summary):hover .n-data-table-td {
+  background: color-mix(in srgb, var(--theme-primary) 5%, transparent) !important;
+}
+
+/* ---- Element Plus（项目管理等） ---- */
+
+.app-content .el-table {
+  border-radius: 0.5rem;
+  overflow: hidden;
+  --el-table-border-color: var(--app-border);
+}
+
+.app-content .el-table th.el-table__cell {
+  background: color-mix(in srgb, var(--theme-primary) 9%, #ffffff) !important;
+  color: #1d2129;
+  font-weight: 600;
+}
+
+.app-content .el-table--striped .el-table__body tr.el-table__row--striped td.el-table__cell {
+  background: rgba(248, 250, 246, 0.65);
+}
+
+.app-content .el-pagination {
+  font-weight: 500;
+}
+
+/* ---- 项目管理子页工具区 ---- */
+
+.app-content .tab-pane-inner .toolbar {
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.875rem;
+  background: linear-gradient(135deg, #ffffff 0%, color-mix(in srgb, var(--theme-primary) 5%, #ffffff) 100%);
+  border: 1px solid color-mix(in srgb, var(--theme-primary) 16%, var(--app-border));
+  border-radius: 0.625rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.app-content .tab-pane-inner .filters.el-form {
+  padding: 0.625rem 1rem;
+  margin-bottom: 0.875rem;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--app-border);
+  border-radius: 0.625rem;
+}
+
+.app-content .tab-pane-inner .el-pagination.pager {
+  margin-top: 1rem;
+  padding: 0.5rem 0.25rem 0;
+  justify-content: flex-end;
+}
+
+.app-content .tab-pane-inner .chart-box {
+  border-radius: 0.625rem;
+  border: 1px solid color-mix(in srgb, var(--theme-primary) 12%, var(--app-border));
+  background: linear-gradient(180deg, #ffffff 0%, #fafcf8 100%);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+.app-content .tab-pane-inner .section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1.125rem 0 0.625rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #1d2129;
+}
+
+.app-content .tab-pane-inner .section-title::before {
+  content: '';
+  width: 3px;
+  height: 0.95em;
+  border-radius: 2px;
+  background: var(--theme-primary);
+  flex-shrink: 0;
+}
+
+/* ---- 首页等卡片网格 ---- */
+
+.app-content .n-card:not(.page-card) {
+  border: 1px solid rgba(232, 234, 229, 0.95);
+  transition:
+    box-shadow 0.22s ease,
+    transform 0.22s ease;
+}
+
+.app-content .n-card:not(.page-card):hover {
+  box-shadow: 0 8px 36px rgba(15, 23, 42, 0.08);
+  transform: translateY(-1px);
 }

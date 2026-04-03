@@ -8,7 +8,8 @@ import { useStatsFundStore } from '@/stores/stats/fund'
 import { useProcessProgressStore } from '@/stores/process/progress'
 import KpiCard from './components/KpiCard.vue'
 import ScreenPanel from './components/ScreenPanel.vue'
-import DetailDialog from './components/DetailDialog.vue'
+import DetailDialog, { type DetailSection } from './components/DetailDialog.vue'
+import ScreenMapSlot from './components/ScreenMapSlot.vue'
 
 const fundStore = useStatsFundStore()
 const progressStore = useProcessProgressStore()
@@ -196,6 +197,7 @@ const optFundMonthLine = computed(() => ({
 
 const detailShow = ref(false)
 const detailTitle = ref('')
+const detailSections = ref<DetailSection[] | undefined>(undefined)
 const detailColumns = ref<DataTableColumns<Record<string, unknown>> | undefined>(undefined)
 const detailData = ref<Record<string, unknown>[] | undefined>(undefined)
 
@@ -205,6 +207,7 @@ function openDetail(
   data: Record<string, unknown>[],
 ) {
   detailTitle.value = title
+  detailSections.value = undefined
   detailColumns.value = columns
   detailData.value = data
   detailShow.value = true
@@ -298,51 +301,58 @@ function onFundMonthLineClick(e: any) {
 
 <template>
   <div class="fund-screen">
-    <section class="fund-screen__kpis">
-      <KpiCard variant="row" label="资金净额合计" :target="fundTotal" unit="元" :decimals="0" />
-      <KpiCard variant="row" label="累计收入" :target="fundInTotal" unit="元" :decimals="0" />
-      <KpiCard variant="row" label="累计支出" :target="fundOutTotal" unit="元" :decimals="0" />
-      <KpiCard variant="row" label="项目平均进度" :target="progressAvg" unit="%" />
-      <KpiCard variant="row" label="在管项目数" :target="progressRows.length" unit="个" />
-      <KpiCard variant="row" label="资金流水笔数" :target="fundRows.length" unit="笔" />
-    </section>
-
+    <div class="fund-screen__kpi-strip">
+      <KpiCard variant="strip" label="资金净额" :target="fundTotal" unit="元" :decimals="0" sub="收支代数和" />
+      <KpiCard variant="strip" label="累计收入" :target="fundInTotal" unit="元" :decimals="0" />
+      <KpiCard variant="strip" label="累计支出" :target="fundOutTotal" unit="元" :decimals="0" />
+      <KpiCard variant="strip" label="项目平均进度" :target="progressAvg" unit="%" />
+      <KpiCard variant="strip" label="在管项目" :target="progressRows.length" unit="个" />
+      <KpiCard variant="strip" label="资金流水" :target="fundRows.length" unit="笔" />
+    </div>
     <div class="fund-screen__cols">
-      <aside class="fund-screen__col">
+      <aside class="fund-screen__col fund-screen__col--scroll">
         <ScreenPanel variant="side" title="资金流向" hint="按类别收支堆叠">
-          <div class="fund-screen__chart-wrap">
+          <div class="fund-screen__chart-wrap fund-screen__chart-wrap--stack">
             <VChart class="fund-screen__chart" :option="optFundStack" autoresize @click="onFundStackClick" />
           </div>
         </ScreenPanel>
         <ScreenPanel variant="side" title="项目资金净额" hint="按项目">
-          <div class="fund-screen__chart-wrap">
+          <div class="fund-screen__chart-wrap fund-screen__chart-wrap--compact">
             <VChart class="fund-screen__chart" :option="optFundProjectBar" autoresize @click="onFundProjectBarClick" />
           </div>
         </ScreenPanel>
-      </aside>
-
-      <main class="fund-screen__col fund-screen__col--center">
-        <ScreenPanel variant="center" title="月度资金净额" hint="按发生月汇总">
+        <ScreenPanel variant="side" title="月度资金净额" hint="按发生月汇总">
           <div class="fund-screen__chart-wrap fund-screen__chart-wrap--tall">
             <VChart class="fund-screen__chart" :option="optFundMonthLine" autoresize @click="onFundMonthLineClick" />
           </div>
         </ScreenPanel>
-        <div class="fund-screen__bottom-row">
-          <ScreenPanel variant="center" title="综合进度" hint="全部项目均值">
-            <div class="fund-screen__chart-wrap fund-screen__chart-wrap--gauge">
-              <VChart class="fund-screen__chart" :option="optGauge" autoresize @click="onGaugeClick" />
-            </div>
-          </ScreenPanel>
-          <ScreenPanel variant="center" title="项目进度 TOP" hint="按完成度">
-            <div class="fund-screen__chart-wrap">
-              <VChart class="fund-screen__chart" :option="optProgressBar" autoresize @click="onProgressBarClick" />
-            </div>
-          </ScreenPanel>
-        </div>
+      </aside>
+
+      <main class="fund-screen__col fund-screen__col--map">
+        <ScreenMapSlot />
       </main>
+
+      <aside class="fund-screen__col fund-screen__col--scroll fund-screen__col--light">
+        <ScreenPanel variant="side" title="综合进度" hint="全部项目均值">
+          <div class="fund-screen__chart-wrap fund-screen__chart-wrap--gauge">
+            <VChart class="fund-screen__chart" :option="optGauge" autoresize @click="onGaugeClick" />
+          </div>
+        </ScreenPanel>
+        <ScreenPanel variant="side" title="项目进度 TOP" hint="按完成度">
+          <div class="fund-screen__chart-wrap fund-screen__chart-wrap--progress">
+            <VChart class="fund-screen__chart" :option="optProgressBar" autoresize @click="onProgressBarClick" />
+          </div>
+        </ScreenPanel>
+      </aside>
     </div>
 
-    <DetailDialog v-model:show="detailShow" :title="detailTitle" :columns="detailColumns" :data="detailData" />
+    <DetailDialog
+      v-model:show="detailShow"
+      :title="detailTitle"
+      :sections="detailSections"
+      :columns="detailColumns"
+      :data="detailData"
+    />
   </div>
 </template>
 
@@ -352,19 +362,26 @@ function onFundMonthLineClick(e: any) {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.42rem;
 }
 
-.fund-screen__kpis {
+.fund-screen__kpi-strip {
   flex-shrink: 0;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0.4rem;
+  gap: 0.32rem;
+  align-items: stretch;
 }
 
-@media (max-width: 96rem) {
-  .fund-screen__kpis {
+@media (max-width: 72rem) {
+  .fund-screen__kpi-strip {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 40rem) {
+  .fund-screen__kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -372,51 +389,45 @@ function onFundMonthLineClick(e: any) {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-  gap: 0.45rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) minmax(0, 1fr);
+  gap: 0.48rem;
   align-items: stretch;
 }
 
-@media (max-width: 80rem) {
+@media (max-width: 90rem) {
   .fund-screen__cols {
     grid-template-columns: 1fr;
+    overflow-y: auto;
   }
 }
 
 .fund-screen__col {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.44rem;
   min-width: 0;
   min-height: 0;
 }
 
-.fund-screen__col .screen-panel {
-  flex: 1;
+.fund-screen__col--light .sp {
+  flex: 1 1 auto;
+}
+
+.fund-screen__col--scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 2px;
+}
+
+.fund-screen__col--scroll .sp {
+  flex: 1 1 0;
   min-height: 0;
 }
 
-.fund-screen__col--center > .screen-panel:first-child {
-  flex: 1.1;
+.fund-screen__col--map {
   min-height: 0;
-}
-
-.fund-screen__bottom-row {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: 0.45rem;
-}
-
-@media (max-width: 52rem) {
-  .fund-screen__bottom-row {
-    grid-template-columns: 1fr;
-  }
-}
-
-.fund-screen__bottom-row .screen-panel {
-  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .fund-screen__chart-wrap {
@@ -426,12 +437,29 @@ function onFundMonthLineClick(e: any) {
   flex-direction: column;
 }
 
+.fund-screen__chart-wrap--stack {
+  flex: 1;
+  min-height: clamp(11rem, 26vh, 15rem);
+}
+
 .fund-screen__chart-wrap--tall {
-  flex: 1.1;
+  flex: 1;
+  min-height: clamp(11rem, 26vh, 16rem);
+}
+
+.fund-screen__chart-wrap--compact {
+  flex: 0 0 auto;
+  min-height: clamp(9rem, 22vh, 12rem);
 }
 
 .fund-screen__chart-wrap--gauge {
-  min-height: 0;
+  flex: 0 0 auto;
+  min-height: clamp(10rem, 24vh, 13rem);
+}
+
+.fund-screen__chart-wrap--progress {
+  flex: 1;
+  min-height: clamp(12rem, 28vh, 18rem);
 }
 
 .fund-screen__chart {

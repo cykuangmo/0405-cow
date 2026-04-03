@@ -12,8 +12,9 @@ const props = withDefaults(
     /**
      * row：顶栏一排专用 — 顶光带 + 仅上沿两角 + 底微光
      * mesh：四格 L 角 + 斜向高光（可与 row 交替增加层次）
+     * strip：横向长条 — 顶部六指标并排
      */
-    variant?: 'row' | 'mesh'
+    variant?: 'row' | 'mesh' | 'strip'
   }>(),
   { unit: '', decimals: 0, variant: 'row' },
 )
@@ -37,6 +38,9 @@ const valueText = computed(() => {
       <span class="kpi-card__corner-tl" aria-hidden="true" />
       <span class="kpi-card__corner-tr" aria-hidden="true" />
     </template>
+    <template v-else-if="variant === 'strip'">
+      <span class="kpi-card__strip-edge" aria-hidden="true" />
+    </template>
     <template v-else>
       <span class="kpi-card__corner kpi-card__corner--tl" aria-hidden="true" />
       <span class="kpi-card__corner kpi-card__corner--tr" aria-hidden="true" />
@@ -44,12 +48,24 @@ const valueText = computed(() => {
       <span class="kpi-card__corner kpi-card__corner--br" aria-hidden="true" />
     </template>
 
-    <div class="kpi-card__label">{{ label }}</div>
-    <div class="kpi-card__row">
-      <span class="kpi-card__value">{{ valueText }}</span>
-      <span v-if="unit" class="kpi-card__unit">{{ unit }}</span>
-    </div>
-    <div v-if="sub" class="kpi-card__sub">{{ sub }}</div>
+    <template v-if="variant === 'strip'">
+      <div class="kpi-card__strip-inner">
+        <div class="kpi-card__label kpi-card__label--strip">{{ label }}</div>
+        <div class="kpi-card__row kpi-card__row--strip">
+          <span class="kpi-card__value kpi-card__value--strip">{{ valueText }}</span>
+          <span v-if="unit" class="kpi-card__unit kpi-card__unit--strip">{{ unit }}</span>
+        </div>
+        <div v-if="sub" class="kpi-card__sub kpi-card__sub--strip">{{ sub }}</div>
+      </div>
+    </template>
+    <template v-else>
+      <div class="kpi-card__label">{{ label }}</div>
+      <div class="kpi-card__row">
+        <span class="kpi-card__value">{{ valueText }}</span>
+        <span v-if="unit" class="kpi-card__unit">{{ unit }}</span>
+      </div>
+      <div v-if="sub" class="kpi-card__sub">{{ sub }}</div>
+    </template>
   </article>
 </template>
 
@@ -83,8 +99,10 @@ const valueText = computed(() => {
   font-size: clamp(1rem, 1.35vw, 1.35rem);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: #fef9c3;
-  text-shadow: 0 0 18px rgba(250, 204, 21, 0.35);
+  color: #9fffe8;
+  text-shadow:
+    0 0 16px rgba(0, 229, 255, 0.45),
+    0 0 28px rgba(0, 255, 157, 0.2);
 }
 
 .kpi-card__unit {
@@ -103,8 +121,8 @@ const valueText = computed(() => {
 
 /* ========== row：顶栏一排 ========== */
 .kpi-card--row {
-  border: 1px solid rgba(34, 211, 238, 0.22);
-  background: linear-gradient(175deg, rgba(12, 38, 68, 0.92), rgba(4, 14, 32, 0.78));
+  border: 1px solid rgba(0, 229, 255, 0.28);
+  background: linear-gradient(175deg, rgba(0, 36, 48, 0.88), rgba(2, 12, 20, 0.82));
   box-shadow:
     0 0 0 1px rgba(15, 23, 42, 0.45) inset,
     0 8px 28px rgba(0, 0, 0, 0.42);
@@ -193,6 +211,87 @@ const valueText = computed(() => {
 
 .kpi-card--row {
   border-bottom: 1px solid rgba(51, 65, 85, 0.35);
+}
+
+/* ========== strip：顶部横排长条 ========== */
+.kpi-card--strip {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  min-height: 3.2rem;
+  padding: 0.32rem 0.42rem 0.34rem 0;
+  border: 1px solid rgba(0, 229, 255, 0.26);
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgba(0, 44, 56, 0.9), rgba(0, 10, 18, 0.88));
+  box-shadow:
+    0 0 0 1px rgba(0, 20, 30, 0.5) inset,
+    0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+.kpi-card--strip::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(0, 229, 255, 0.15), rgba(0, 255, 157, 0.35), rgba(0, 229, 255, 0.15));
+  pointer-events: none;
+}
+
+.kpi-card__strip-edge {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, rgba(0, 229, 255, 0.85), rgba(0, 255, 157, 0.35));
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.35);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.kpi-card__strip-inner {
+  flex: 1;
+  min-width: 0;
+  padding-left: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.06rem;
+}
+
+.kpi-card__label--strip {
+  font-size: 0.6rem;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kpi-card__row--strip {
+  margin-top: 0;
+  gap: 0.2rem;
+  flex-wrap: nowrap;
+}
+
+.kpi-card__value--strip {
+  font-size: clamp(0.88rem, 1.05vw, 1.15rem);
+  line-height: 1.1;
+}
+
+.kpi-card__unit--strip {
+  font-size: 0.55rem;
+  flex-shrink: 0;
+}
+
+.kpi-card__sub--strip {
+  margin-top: 0;
+  font-size: 0.52rem;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ========== mesh：四格 L 角（与 row 交替用） ========== */

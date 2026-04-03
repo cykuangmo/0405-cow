@@ -1,55 +1,41 @@
 /**
- * 区划名称、村民小组等展示用藏文（与 region.ts 中 id 对应，不改动 id/code/type 等结构字段）
+ * 区划名称等展示用藏文（与 region.ts 中 id 对应，不改动 id/code/type 等结构字段）
+ * 村民小组藏文在 region.ts 源数据中按村拆分至各小组节点
  */
-export type RegionBoPatch = { nameBo: string; groupNamesBo?: string }
+export type RegionBoPatch = { nameBo: string }
 
 export const mockRegionBoById: Record<string, RegionBoPatch> = {
   'tw-nanmulin': { nameBo: 'རྣམ་སྒྲིལ་གྲོང་རྡལ།' },
-  'vl-xingfu': {
-    nameBo: 'བདེ་སྐྱིད་གྲོང་ཚོ།',
-    groupNamesBo: 'སྡེ་ཚོ་དང་པོ།, སྡེ་ཚོ་གཉིས་པ།',
-  },
-  'vl-tuanjie': {
-    nameBo: 'མཐུན་སྒྲིལ་གྲོང་ཚོ།',
-    groupNamesBo: 'འབྲོག་ལས་ཚོ་ཆུང་།, ཞིང་ཁུལ་ཚོ་ཆུང་།',
-  },
+  'vl-xingfu': { nameBo: 'བདེ་སྐྱིད་གྲོང་ཚོ།' },
+  'vl-tuanjie': { nameBo: 'མཐུན་སྒྲིལ་གྲོང་ཚོ།' },
   'tw-aima': { nameBo: 'ཨའེ་མཱ་ཤང་།' },
-  'vl-aima': { nameBo: 'ཨའེ་མཱ་གྲོང་ཚོ།', groupNamesBo: 'སྟོད་ཚོ་ཆུང་།, སྨད་ཚོ་ཆུང་།' },
-  'vl-chaka': { nameBo: 'ཚ་ཁ་གྲོང་ཚོ།', groupNamesBo: 'ཚོ་ཆུང་དང་པོ།, ཚོ་ཆུང་གཉིས་པ།' },
+  'vl-aima': { nameBo: 'ཨའེ་མཱ་གྲོང་ཚོ།' },
+  'vl-chaka': { nameBo: 'ཚ་ཁ་གྲོང་ཚོ།' },
   'tw-chaer': { nameBo: 'ཚར་ཤང་།' },
-  'vl-chaer': { nameBo: 'ཚར་གྲོང་ཚོ།', groupNamesBo: 'ཆུ་རྒྱུན་ཕྲག་ཚོ་ཆུང་།, མཐོ་ས་ཚོ་ཆུང་།' },
+  'vl-chaer': { nameBo: 'ཚར་གྲོང་ཚོ།' },
   'tw-kazi': { nameBo: 'ཁ་ཟི་ཤང་།' },
-  'vl-kazi': {
-    nameBo: 'ཁ་ཟི་གྲོང་ཚོ།',
-    groupNamesBo: 'ཚོ་ཆུང་དང་པོ།, ཚོ་ཆུང་གཉིས་པ།, འབྲོག་ལས་དཔེ་སློག་ཚོ་ཆུང་།',
-  },
-  'vl-kangsa': { nameBo: 'ཁང་ས་གྲོང་ཚོ།', groupNamesBo: 'ཤར་ཚོ་ཆུང་།, ནུབ་ཚོ་ཆུང་།' },
+  'vl-kazi': { nameBo: 'ཁ་ཟི་གྲོང་ཚོ།' },
+  'vl-kangsa': { nameBo: 'ཁང་ས་གྲོང་ཚོ།' },
   'tw-duojiao': { nameBo: 'དོ་ཅོའོ་ཤང་།' },
-  'vl-duojiao': { nameBo: 'དོ་ཅོའོ་གྲོང་ཚོ།', groupNamesBo: 'ཚོ་ཆུང་དང་པོ།, ཚོ་ཆུང་གཉིས་པ།' },
+  'vl-duojiao': { nameBo: 'དོ་ཅོའོ་གྲོང་ཚོ།' },
   'tw-pudang': { nameBo: 'ཕུ་དང་ཤང་།' },
-  'vl-pudang': { nameBo: 'ཕུ་དང་གྲོང་ཚོ།', groupNamesBo: 'ཚོ་ཆུང་དང་པོ།, ཚོ་ཆུང་གཉིས་པ།' },
+  'vl-pudang': { nameBo: 'ཕུ་དང་གྲོང་ཚོ།' },
   'tw-rendui': { nameBo: 'རིན་སྡེར་ཤང་།' },
-  'vl-rendui': {
-    nameBo: 'རིན་སྡེར་གྲོང་ཚོ།',
-    groupNamesBo: 'འབྲོག་ལས་ཚོ་ཆུང་།, ཞིང་ཁུལ་ཚོ་ཆུང་།',
-  },
+  'vl-rendui': { nameBo: 'རིན་སྡེར་གྲོང་ཚོ།' },
   'tw-qiemu': { nameBo: 'ཆི་མུའུ་ཤང་།' },
-  'vl-qiemu': { nameBo: 'ཆི་མུའུ་གྲོང་ཚོ།', groupNamesBo: 'སྟོད་ཚོ་ཆུང་།, སྨད་ཚོ་ཆུང་།' },
+  'vl-qiemu': { nameBo: 'ཆི་མུའུ་གྲོང་ཚོ།' },
   'tw-dana': { nameBo: 'ཏ་ན་ཤང་།' },
-  'vl-dana': { nameBo: 'ཏ་ན་གྲོང་ཚོ།', groupNamesBo: 'ཚོ་ཆུང་དང་པོ།, ཚོ་ཆུང་གཉིས་པ།' },
+  'vl-dana': { nameBo: 'ཏ་ན་གྲོང་ཚོ།' },
   'tw-mangre': { nameBo: 'མང་རེ་ཤང་།' },
-  'vl-mangre': { nameBo: 'མང་རེ་གྲོང་ཚོ།', groupNamesBo: 'ཤར་ཚོ་ཆུང་།, ནུབ་ཚོ་ཆུང་།' },
+  'vl-mangre': { nameBo: 'མང་རེ་གྲོང་ཚོ།' },
   'tw-suojin': { nameBo: 'སོ་ཅིན་ཤང་།' },
-  'vl-suojin': { nameBo: 'སོ་ཅིན་གྲོང་ཚོ།', groupNamesBo: 'ཆུ་རྒྱུན་ཕྲག་ཚོ་ཆུང་།, མཐོ་ས་ཚོ་ཆུང་།' },
+  'vl-suojin': { nameBo: 'སོ་ཅིན་གྲོང་ཚོ།' },
   'tw-tudan': { nameBo: 'ཐུ་པུ་ཅ་ཤང་།' },
-  'vl-tudan': { nameBo: 'ཐུ་པུ་ཅ་གྲོང་ཚོ།', groupNamesBo: 'ཚོ་ཆུང་དང་པོ།, ཚོ་ཆུང་གཉིས་པ།' },
+  'vl-tudan': { nameBo: 'ཐུ་པུ་ཅ་གྲོང་ཚོ།' },
   'tw-rendui2': { nameBo: 'རེ་ཏང་ཤང་།' },
-  'vl-redang': { nameBo: 'རེ་ཏང་གྲོང་ཚོ།', groupNamesBo: 'འབྲོག་ལས་དཔེ་སློག་ཚོ་ཆུང་།' },
+  'vl-redang': { nameBo: 'རེ་ཏང་གྲོང་ཚོ།' },
   'tw-lacun': { nameBo: 'ལྦུ་ཕུ་ཤང་།' },
-  'vl-lacun': {
-    nameBo: 'ལྦུ་ཕུ་གྲོང་ཚོ།',
-    groupNamesBo: 'ཚོ་ཆུང་དང་པོ།, ཚོ་ཆུང་གཉིས་པ།, ཚོ་ཆུང་གསུམ་པ།',
-  },
+  'vl-lacun': { nameBo: 'ལྦུ་ཕུ་གྲོང་ཚོ།' },
   'tw-jiacha': { nameBo: 'ཅ་ཚོ་ཤང་།' },
-  'vl-jiacha': { nameBo: 'ཅ་ཚོ་གྲོང་ཚོ།', groupNamesBo: 'ཚོ་ཆུང་དང་པོ།, ཚོ་ཆུང་གཉིས་པ།' },
+  'vl-jiacha': { nameBo: 'ཅ་ཚོ་གྲོང་ཚོ།' },
 }

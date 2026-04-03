@@ -10,13 +10,13 @@ import { useBaseRegionStore } from '@/stores/base/region'
 import { useBreedingMilkStore } from '@/stores/breeding/milk'
 import { useBreedingImmunityStore } from '@/stores/breeding/immunity'
 import { useStatsFundStore } from '@/stores/stats/fund'
-import { useProcessProgressStore } from '@/stores/process/progress'
 import { useSystemLogStore } from '@/stores/system/log'
 import { useProcessTaskStore } from '@/stores/process/task'
 import KpiCard from './components/KpiCard.vue'
 import ScreenPanel from './components/ScreenPanel.vue'
 import ScrollBoard, { type ScrollItem } from './components/ScrollBoard.vue'
 import DetailDialog, { type DetailSection } from './components/DetailDialog.vue'
+import ScreenMapSlot from './components/ScreenMapSlot.vue'
 
 const cowStore = useBaseCowStore()
 const farmerStore = useBaseFarmerStore()
@@ -24,24 +24,17 @@ const regionStore = useBaseRegionStore()
 const milkStore = useBreedingMilkStore()
 const immunityStore = useBreedingImmunityStore()
 const fundStore = useStatsFundStore()
-const progressStore = useProcessProgressStore()
 const logStore = useSystemLogStore()
 const taskStore = useProcessTaskStore()
 
 const { cows } = storeToRefs(cowStore)
 const { farmers } = storeToRefs(farmerStore)
-const { tree } = storeToRefs(regionStore)
+const { townshipCount, villageCount } = storeToRefs(regionStore)
 const { rows: milkRows } = storeToRefs(milkStore)
 const { rows: immunityRows } = storeToRefs(immunityStore)
 const { rows: fundRows } = storeToRefs(fundStore)
-const { rows: progressRows } = storeToRefs(progressStore)
 const { rows: logRows } = storeToRefs(logStore)
 const { rows: taskRows } = storeToRefs(taskStore)
-
-const townshipCount = computed(() => tree.value.length)
-const villageCount = computed(() =>
-  tree.value.reduce((n, t) => n + (t.children?.length ?? 0), 0),
-)
 
 const fundTotal = computed(() => fundRows.value.reduce((s, r) => s + r.amount, 0))
 
@@ -83,10 +76,6 @@ const farmerBarEntries = computed(() =>
   [...farmerTownshipMap.value.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10),
 )
 
-const progressTopRows = computed(() =>
-  [...progressRows.value].sort((a, b) => b.percent - a.percent).slice(0, 8),
-)
-
 const breedAgg = computed(() => {
   const m = new Map<string, number>()
   for (const c of cows.value) {
@@ -113,23 +102,6 @@ const immunityByVaccine = computed(() => {
   return [...m.entries()]
     .map(([name, value]) => ({ name, value }))
     .sort((a, b) => b.value - a.value)
-})
-
-const fundByCategory = computed(() => {
-  const cats = new Map<string, { in: number; out: number }>()
-  for (const r of fundRows.value) {
-    const cur = cats.get(r.category) ?? { in: 0, out: 0 }
-    if (r.amount >= 0) cur.in += r.amount
-    else cur.out += Math.abs(r.amount)
-    cats.set(r.category, cur)
-  }
-  return [...cats.entries()].map(([name, v]) => ({ name, ...v }))
-})
-
-const progressAvg = computed(() => {
-  const rows = progressRows.value
-  if (!rows.length) return 0
-  return Math.round(rows.reduce((s, r) => s + r.percent, 0) / rows.length)
 })
 
 const scrollItems = computed<ScrollItem[]>(() => {
@@ -162,8 +134,8 @@ const optBreedRose = computed(() => ({
     {
       name: '品种',
       type: 'pie',
-      radius: [24, 92],
-      center: ['50%', '44%'],
+      radius: [28, 108],
+      center: ['50%', '46%'],
       roseType: 'area',
       itemStyle: { borderRadius: 6 },
       label: { color: '#cbd5e1' },
@@ -228,158 +200,6 @@ const optImmunityBar = computed(() => ({
     axisLine: { show: false },
   },
   series: [{ type: 'bar', data: immunityByVaccine.value.map((d) => d.value), itemStyle: { borderRadius: [0, 4, 4, 0] } }],
-}))
-
-const optTownshipMain = computed(() => {
-  const keys = townshipKeysSorted.value
-  return {
-    ...anim,
-    color: ['#22d3ee', '#a78bfa'],
-    tooltip: { trigger: 'axis', textStyle: { color: '#e2e8f0' }, backgroundColor: 'rgba(15,23,42,0.92)' },
-    legend: { data: ['奶牛存栏', '养殖户'], textStyle: { color: '#94a3b8', fontSize: 11 }, top: 0 },
-    grid: { left: '2%', right: '2%', bottom: '2%', top: '14%', containLabel: true },
-    xAxis: {
-      type: 'category',
-      data: keys.map((k) => (k.length > 5 ? `${k.slice(0, 4)}…` : k)),
-      axisLabel: { color: '#94a3b8', fontSize: 10, rotate: 28 },
-      axisLine: { lineStyle: { color: 'rgba(148,163,184,0.35)' } },
-    },
-    yAxis: {
-      type: 'value',
-      axisLabel: { color: '#94a3b8', fontSize: 10 },
-      splitLine: { lineStyle: { color: 'rgba(51,65,85,0.45)' } },
-    },
-    series: [
-      {
-        name: '奶牛存栏',
-        type: 'bar',
-        barMaxWidth: 22,
-        data: keys.map((k) => cowTownshipMap.value.get(k) ?? 0),
-        itemStyle: {
-          borderRadius: [4, 4, 0, 0],
-          color: {
-            type: 'linear',
-            x: 0,
-            y: 0,
-            x2: 0,
-            y2: 1,
-            colorStops: [
-              { offset: 0, color: '#22d3ee' },
-              { offset: 1, color: 'rgba(34,211,238,0.15)' },
-            ],
-          },
-        },
-      },
-      {
-        name: '养殖户',
-        type: 'bar',
-        barMaxWidth: 22,
-        data: keys.map((k) => farmerTownshipMap.value.get(k) ?? 0),
-        itemStyle: {
-          borderRadius: [4, 4, 0, 0],
-          color: {
-            type: 'linear',
-            x: 0,
-            y: 0,
-            x2: 0,
-            y2: 1,
-            colorStops: [
-              { offset: 0, color: '#a78bfa' },
-              { offset: 1, color: 'rgba(167,139,250,0.15)' },
-            ],
-          },
-        },
-      },
-    ],
-  }
-})
-
-const optFarmerBar = computed(() => {
-  const entries = farmerBarEntries.value
-  return {
-    ...anim,
-    color: ['#38bdf8'],
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, textStyle: { color: '#e2e8f0' }, backgroundColor: 'rgba(15,23,42,0.92)' },
-    grid: { left: '2%', right: '6%', bottom: '2%', top: '2%', containLabel: true },
-    xAxis: { type: 'value', axisLabel: { color: '#94a3b8', fontSize: 10 }, splitLine: { lineStyle: { color: 'rgba(51,65,85,0.45)' } } },
-    yAxis: {
-      type: 'category',
-      data: entries.map(([k]) => (k.length > 8 ? `${k.slice(0, 7)}…` : k)),
-      axisLabel: { color: '#94a3b8', fontSize: 10 },
-    },
-    series: [{ name: '户数', type: 'bar', data: entries.map(([, v]) => v), itemStyle: { borderRadius: [0, 4, 4, 0] } }],
-  }
-})
-
-const optProgressBar = computed(() => {
-  const rows = progressTopRows.value
-  return {
-    ...anim,
-    color: ['#34d399'],
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, textStyle: { color: '#e2e8f0' }, backgroundColor: 'rgba(15,23,42,0.92)' },
-    grid: { left: '2%', right: '8%', bottom: '2%', top: '2%', containLabel: true },
-    xAxis: { type: 'value', max: 100, axisLabel: { color: '#94a3b8', fontSize: 10 }, splitLine: { lineStyle: { color: 'rgba(51,65,85,0.45)' } } },
-    yAxis: {
-      type: 'category',
-      data: rows.map((r) => (r.projectName.length > 12 ? `${r.projectName.slice(0, 11)}…` : r.projectName)),
-      axisLabel: { color: '#94a3b8', fontSize: 10 },
-    },
-    series: [{ type: 'bar', data: rows.map((r) => r.percent), itemStyle: { borderRadius: [0, 4, 4, 0] } }],
-  }
-})
-
-const optFundStack = computed(() => {
-  const rows = fundByCategory.value
-  return {
-    ...anim,
-    color: ['#34d399', '#f87171'],
-    tooltip: { trigger: 'axis', textStyle: { color: '#e2e8f0' }, backgroundColor: 'rgba(15,23,42,0.92)' },
-    legend: { data: ['收入', '支出'], textStyle: { color: '#94a3b8', fontSize: 11 }, top: 0 },
-    grid: { left: '2%', right: '2%', bottom: '2%', top: '14%', containLabel: true },
-    xAxis: {
-      type: 'category',
-      data: rows.map((r) => (r.name.length > 6 ? `${r.name.slice(0, 5)}…` : r.name)),
-      axisLabel: { color: '#94a3b8', fontSize: 10, rotate: 22 },
-    },
-    yAxis: { type: 'value', axisLabel: { color: '#94a3b8', fontSize: 10 }, splitLine: { lineStyle: { color: 'rgba(51,65,85,0.45)' } } },
-    series: [
-      { name: '收入', type: 'bar', stack: 'total', data: rows.map((r) => r.in), itemStyle: { borderRadius: [0, 0, 0, 0] } },
-      { name: '支出', type: 'bar', stack: 'total', data: rows.map((r) => r.out), itemStyle: { borderRadius: [4, 4, 0, 0] } },
-    ],
-  }
-})
-
-const optGauge = computed(() => ({
-  ...anim,
-  series: [
-    {
-      type: 'gauge',
-      startAngle: 210,
-      endAngle: -30,
-      min: 0,
-      max: 100,
-      splitNumber: 10,
-      radius: '88%',
-      center: ['50%', '58%'],
-      progress: { show: true, width: 10, itemStyle: { color: '#22d3ee' } },
-      axisLine: { lineStyle: { width: 10, color: [[1, 'rgba(51,65,85,0.55)']] } },
-      axisTick: { show: false },
-      splitLine: { show: false },
-      axisLabel: { color: '#94a3b8', distance: 12, fontSize: 10 },
-      pointer: { show: true, length: '58%', width: 5, itemStyle: { color: '#fef9c3' } },
-      anchor: { show: true, size: 12, itemStyle: { color: '#fef9c3' } },
-      title: { show: true, offsetCenter: [0, '72%'], color: '#94a3b8', fontSize: 12 },
-      detail: {
-        valueAnimation: true,
-        fontSize: 22,
-        fontWeight: 700,
-        color: '#fef9c3',
-        offsetCenter: [0, '38%'],
-        formatter: '{value}%',
-      },
-      data: [{ value: progressAvg.value, name: '项目平均进度' }],
-    },
-  ],
 }))
 
 /* --- 详情弹窗 --- */
@@ -459,190 +279,59 @@ function onImmunityBarClick(e: any) {
   })
 }
 
-function onTownshipMainClick(e: any) {
-  const idx = typeof e.dataIndex === 'number' ? e.dataIndex : -1
-  const keys = townshipKeysSorted.value
-  const township = idx >= 0 ? keys[idx] : undefined
-  if (!township) return
-  const farmersIn = farmers.value.filter((f) => f.townshipName === township)
-  const cowsIn = cows.value.filter((c) => farmersIn.some((f) => f.id === c.farmerId))
-  const farmerCols: DataTableColumns<Record<string, unknown>> = [
-    { title: '户主', key: 'headName', width: 100 },
-    { title: '行政村', key: 'villageName', width: 100 },
-    { title: '电话', key: 'phone', width: 140 },
-    { title: '劳动力', key: 'laborForce', width: 80 },
-  ]
-  const cowCols: DataTableColumns<Record<string, unknown>> = [
-    { title: '耳标号', key: 'earTag', ellipsis: { tooltip: true } },
-    { title: '品种', key: 'breed', width: 100 },
-    { title: '养殖户', key: 'farmerName', ellipsis: { tooltip: true } },
-  ]
-  openDetail({
-    title: `乡镇「${township}」`,
-    sections: [
-      {
-        subtitle: `养殖户（${farmersIn.length} 户）`,
-        columns: farmerCols,
-        data: farmersIn.map((r) => ({ ...r })) as Record<string, unknown>[],
-      },
-      {
-        subtitle: `在档奶牛（${cowsIn.length} 头）`,
-        columns: cowCols,
-        data: cowsIn.map((r) => ({ ...r })) as Record<string, unknown>[],
-      },
-    ],
-  })
-}
-
-function onFarmerBarClick(e: any) {
-  const idx = typeof e.dataIndex === 'number' ? e.dataIndex : -1
-  const entry = idx >= 0 ? farmerBarEntries.value[idx] : undefined
-  if (!entry) return
-  const township = entry[0]
-  const farmersIn = farmers.value.filter((f) => f.townshipName === township)
-  const columns: DataTableColumns<Record<string, unknown>> = [
-    { title: '户主', key: 'headName', width: 100 },
-    { title: '行政村', key: 'villageName', width: 100 },
-    { title: '电话', key: 'phone', width: 140 },
-    { title: '养殖条件', key: 'breedingCondition', ellipsis: { tooltip: true } },
-  ]
-  openDetail({
-    title: `养殖户分布 · ${township}`,
-    columns,
-    data: farmersIn.map((r) => ({ ...r })) as Record<string, unknown>[],
-  })
-}
-
-function onProgressBarClick(e: any) {
-  const idx = typeof e.dataIndex === 'number' ? e.dataIndex : -1
-  const row = idx >= 0 ? progressTopRows.value[idx] : undefined
-  if (!row) return
-  const columns: DataTableColumns<Record<string, unknown>> = [
-    { title: '项目', key: 'projectName', ellipsis: { tooltip: true } },
-    { title: '阶段', key: 'phase', width: 100 },
-    { title: '完成度', key: 'percent', width: 90 },
-    { title: '负责人', key: 'owner', width: 100 },
-    { title: '里程碑', key: 'milestone', ellipsis: { tooltip: true } },
-    { title: '更新', key: 'updateDate', width: 120 },
-  ]
-  openDetail({
-    title: `项目进度 · ${row.projectName}`,
-    columns,
-    data: [{ ...row }] as Record<string, unknown>[],
-  })
-}
-
-function onFundStackClick(e: any) {
-  const idx = typeof e.dataIndex === 'number' ? e.dataIndex : -1
-  const cat = idx >= 0 ? fundByCategory.value[idx] : undefined
-  if (!cat) return
-  const rows = fundRows.value.filter((r) => r.category === cat.name)
-  const columns: DataTableColumns<Record<string, unknown>> = [
-    { title: '项目', key: 'projectName', ellipsis: { tooltip: true } },
-    { title: '金额', key: 'amount', width: 120 },
-    { title: '日期', key: 'happenDate', width: 110 },
-    { title: '凭证号', key: 'voucherNo', width: 120 },
-  ]
-  openDetail({
-    title: `资金流水 · 类别「${cat.name}」`,
-    columns,
-    data: rows.map((r) => ({ ...r })) as Record<string, unknown>[],
-  })
-}
-
-function onGaugeClick() {
-  const rows = [...progressRows.value].sort((a, b) => b.percent - a.percent)
-  const columns: DataTableColumns<Record<string, unknown>> = [
-    { title: '项目', key: 'projectName', ellipsis: { tooltip: true } },
-    { title: '阶段', key: 'phase', width: 100 },
-    { title: '完成度', key: 'percent', width: 90 },
-    { title: '负责人', key: 'owner', width: 100 },
-    { title: '更新', key: 'updateDate', width: 120 },
-  ]
-  openDetail({
-    title: '全部项目进度',
-    columns,
-    data: rows.map((r) => ({ ...r })) as Record<string, unknown>[],
-  })
-}
 </script>
 
 <template>
   <div class="big-screen">
-    <section class="big-screen__kpis">
-      <KpiCard variant="row" label="在档奶牛" :target="cows.length" unit="头" />
-      <KpiCard variant="row" label="登记养殖户" :target="farmers.length" unit="户" />
-      <KpiCard variant="row" label="覆盖乡镇" :target="townshipCount" unit="个" />
-      <KpiCard variant="row" label="覆盖行政村" :target="villageCount" unit="个" />
+    <div class="big-screen__kpi-strip">
+      <KpiCard variant="strip" label="在档奶牛" :target="cows.length" unit="头" />
+      <KpiCard variant="strip" label="登记养殖户" :target="farmers.length" unit="户" />
+      <KpiCard variant="strip" label="覆盖乡镇" :target="townshipCount" unit="个" />
+      <KpiCard variant="strip" label="覆盖行政村" :target="villageCount" unit="个" />
       <KpiCard
-        variant="row"
-        label="日产奶量(最近统计日)"
+        variant="strip"
+        label="日产奶量"
         :target="latestDayMilkKg"
         unit="kg"
         :decimals="1"
-        sub="按产奶记录最近日期汇总"
+        sub="最近统计日汇总"
       />
       <KpiCard
-        variant="row"
-        label="资金流水合计"
+        variant="strip"
+        label="资金流动"
         :target="fundTotal"
         unit="元"
         :decimals="0"
-        sub="收入与支出代数和"
+        sub="收支代数和"
       />
-    </section>
-
+    </div>
     <div class="big-screen__cols">
-      <aside class="big-screen__col big-screen__col--side">
+      <aside class="big-screen__col big-screen__col--side big-screen__col--scroll">
         <ScreenPanel variant="side" title="牛群品种分布" hint="南丁格尔玫瑰">
-          <div class="big-screen__panel-chart">
+          <div class="big-screen__panel-chart big-screen__panel-chart--loose">
             <VChart class="big-screen__chart" :option="optBreedRose" autoresize @click="onBreedClick" />
           </div>
         </ScreenPanel>
         <ScreenPanel variant="side" title="产奶趋势" hint="按日汇总(kg)">
-          <div class="big-screen__panel-chart">
+          <div class="big-screen__panel-chart big-screen__panel-chart--loose">
             <VChart class="big-screen__chart" :option="optMilkLine" autoresize @click="onMilkLineClick" />
-          </div>
-        </ScreenPanel>
-        <ScreenPanel variant="side" title="免疫剂次" hint="按疫苗名称">
-          <div class="big-screen__panel-chart">
-            <VChart class="big-screen__chart" :option="optImmunityBar" autoresize @click="onImmunityBarClick" />
           </div>
         </ScreenPanel>
       </aside>
 
-      <main class="big-screen__col big-screen__col--center">
-        <ScreenPanel variant="center" title="乡镇养殖对比" hint="存栏与户数">
-          <div class="big-screen__panel-chart big-screen__panel-chart--tall">
-            <VChart class="big-screen__chart" :option="optTownshipMain" autoresize @click="onTownshipMainClick" />
-          </div>
-        </ScreenPanel>
-        <div class="big-screen__center-row">
-          <ScreenPanel variant="center" class="big-screen__gauge-wrap" title="综合进度" hint="各项目百分比均值">
-            <div class="big-screen__panel-chart big-screen__panel-chart--gauge">
-              <VChart class="big-screen__chart" :option="optGauge" autoresize @click="onGaugeClick" />
-            </div>
-          </ScreenPanel>
-          <ScreenPanel variant="center" title="运行动态" hint="日志与任务">
-            <ScrollBoard :items="scrollItems" />
-          </ScreenPanel>
-        </div>
+      <main class="big-screen__col big-screen__col--map">
+        <ScreenMapSlot />
       </main>
 
-      <aside class="big-screen__col big-screen__col--side">
-        <ScreenPanel variant="side" title="养殖户分布" hint="按乡镇">
-          <div class="big-screen__panel-chart">
-            <VChart class="big-screen__chart" :option="optFarmerBar" autoresize @click="onFarmerBarClick" />
+      <aside class="big-screen__col big-screen__col--side big-screen__col--scroll">
+        <ScreenPanel variant="side" title="免疫剂次" hint="按疫苗名称">
+          <div class="big-screen__panel-chart big-screen__panel-chart--loose">
+            <VChart class="big-screen__chart" :option="optImmunityBar" autoresize @click="onImmunityBarClick" />
           </div>
         </ScreenPanel>
-        <ScreenPanel variant="side" title="项目进度" hint="TOP 按完成度">
-          <div class="big-screen__panel-chart">
-            <VChart class="big-screen__chart" :option="optProgressBar" autoresize @click="onProgressBarClick" />
-          </div>
-        </ScreenPanel>
-        <ScreenPanel variant="side" title="资金流向" hint="按类别收支堆叠">
-          <div class="big-screen__panel-chart">
-            <VChart class="big-screen__chart" :option="optFundStack" autoresize @click="onFundStackClick" />
+        <ScreenPanel variant="side" title="运行动态" hint="日志与任务">
+          <div class="big-screen__scroll-wrap big-screen__scroll-wrap--loose">
+            <ScrollBoard :items="scrollItems" />
           </div>
         </ScreenPanel>
       </aside>
@@ -664,26 +353,27 @@ function onGaugeClick() {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.38rem;
   max-width: none;
   margin: 0;
 }
 
-.big-screen__kpis {
+.big-screen__kpi-strip {
   flex-shrink: 0;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0.4rem;
+  gap: 0.32rem;
+  align-items: stretch;
 }
 
-@media (max-width: 96rem) {
-  .big-screen__kpis {
+@media (max-width: 72rem) {
+  .big-screen__kpi-strip {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 52rem) {
-  .big-screen__kpis {
+@media (max-width: 40rem) {
+  .big-screen__kpi-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -692,8 +382,8 @@ function onGaugeClick() {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr) minmax(0, 1fr);
-  gap: 0.45rem;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 2.25fr) minmax(0, 1.05fr);
+  gap: 0.48rem;
   align-items: stretch;
 }
 
@@ -701,55 +391,33 @@ function onGaugeClick() {
   .big-screen__cols {
     grid-template-columns: 1fr;
     min-height: auto;
+    overflow-y: auto;
   }
 }
 
 .big-screen__col {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.48rem;
   min-width: 0;
   min-height: 0;
 }
 
-.big-screen__col--side .screen-panel {
-  flex: 1;
+.big-screen__col--scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 2px;
+}
+
+.big-screen__col--scroll .sp {
+  flex: 1 1 0;
   min-height: 0;
 }
 
-.big-screen__col--center {
+.big-screen__col--map {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
-}
-
-.big-screen__col--center > .screen-panel:first-child {
-  flex: 1.35;
-  min-height: 0;
-}
-
-.big-screen__center-row {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
-  gap: 0.45rem;
-  align-items: stretch;
-}
-
-@media (max-width: 64rem) {
-  .big-screen__center-row {
-    grid-template-columns: 1fr;
-  }
-}
-
-.big-screen__center-row .screen-panel {
-  min-height: 0;
-}
-
-.big-screen__gauge-wrap {
-  min-height: 0;
 }
 
 .big-screen__panel-chart {
@@ -760,12 +428,21 @@ function onGaugeClick() {
   flex-direction: column;
 }
 
-.big-screen__panel-chart--tall {
-  flex: 1.15;
+.big-screen__panel-chart--loose {
+  flex: 1;
+  min-height: clamp(13rem, 32vh, 22rem);
 }
 
-.big-screen__panel-chart--gauge {
+.big-screen__scroll-wrap {
+  flex: 1;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.big-screen__scroll-wrap--loose {
+  flex: 1;
+  min-height: clamp(13rem, 32vh, 22rem);
 }
 
 .big-screen__chart {

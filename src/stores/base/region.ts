@@ -1,13 +1,9 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { mockRegionTree, type RegionRow } from '@/mock/base/region'
 
 function cloneTree(data: RegionRow[]): RegionRow[] {
   return JSON.parse(JSON.stringify(data)) as RegionRow[]
-}
-
-function genId(prefix: string) {
-  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 }
 
 type NodeLocation = { node: RegionRow; parent: RegionRow | null; list: RegionRow[]; index: number }
@@ -32,17 +28,45 @@ export type VillageMeta = {
   townshipNameBo?: string
 }
 
-function collectVillageIdsUnderTownship(node: RegionRow): string[] {
+/** 村民小组下拉项（value 为 groupId，唯一） */
+export type DivisionSelectOption = {
+  value: string
+  label: string
+  villageId: string
+  villageName: string
+  townshipName: string
+  groupName: string
+  villageNameBo?: string
+  townshipNameBo?: string
+  groupNameBo?: string
+}
+
+/** 收集节点下所有行政村 id */
+function collectVillageIdsUnder(node: RegionRow): string[] {
   if (node.type === 'village') return [node.id]
   const ids: string[] = []
   for (const ch of node.children ?? []) {
-    ids.push(...collectVillageIdsUnderTownship(ch))
+    ids.push(...collectVillageIdsUnder(ch))
   }
   return ids
 }
 
 export const useBaseRegionStore = defineStore('baseRegion', () => {
   const tree = ref<RegionRow[]>(cloneTree(mockRegionTree))
+
+  const townshipCount = computed(() => tree.value.length)
+
+  const villageCount = computed(() => {
+    let n = 0
+    for (const tw of tree.value) {
+      for (const ch of tw.children ?? []) {
+        if (ch.type === 'village') n++
+      }
+    }
+    return n
+  })
+
+  const townships = computed(() => tree.value)
 
   function reset() {
     tree.value = cloneTree(mockRegionTree)
@@ -52,42 +76,9 @@ export const useBaseRegionStore = defineStore('baseRegion', () => {
     return findLocation(tree.value, id)
   }
 
-  function addTownship(payload: { name: string; code: string; contact?: string }) {
-    const row: RegionRow = {
-      id: genId('tw'),
-      type: 'township',
-      name: payload.name.trim(),
-      code: payload.code.trim(),
-      contact: payload.contact?.trim(),
-      children: [],
-    }
-    tree.value.push(row)
-    return row
-  }
-
-  function addVillage(
-    townshipId: string,
-    payload: { name: string; code: string; contact?: string; groupNames?: string },
-  ) {
-    const loc = findNode(townshipId)
-    if (!loc || loc.node.type !== 'township') return null
-    const parent = loc.node
-    if (!parent.children) parent.children = []
-    const row: RegionRow = {
-      id: genId('vl'),
-      type: 'village',
-      name: payload.name.trim(),
-      code: payload.code.trim(),
-      contact: payload.contact?.trim(),
-      groupNames: payload.groupNames?.trim(),
-    }
-    parent.children.push(row)
-    return row
-  }
-
   function updateNode(
     id: string,
-    patch: Partial<Pick<RegionRow, 'name' | 'code' | 'contact' | 'groupNames'>>,
+    patch: Partial<Pick<RegionRow, 'name' | 'code' | 'contact' | 'nameBo'>>,
   ) {
     const loc = findNode(id)
     if (!loc) return false
@@ -95,16 +86,20 @@ export const useBaseRegionStore = defineStore('baseRegion', () => {
     if (patch.name !== undefined) n.name = patch.name.trim()
     if (patch.code !== undefined) n.code = patch.code.trim()
     if (patch.contact !== undefined) n.contact = patch.contact?.trim()
-    if (patch.groupNames !== undefined && n.type === 'village') n.groupNames = patch.groupNames?.trim()
+    if (patch.nameBo !== undefined) n.nameBo = patch.nameBo?.trim()
     return true
   }
 
-  /** 供删除前校验：这些村是否仍有关联养殖户（由 farmer store 注入检查） */
   function getVillageIdsUnder(id: string): string[] {
     const loc = findNode(id)
     if (!loc) return []
-    if (loc.node.type === 'village') return [loc.node.id]
-    return collectVillageIdsUnderTownship(loc.node)
+    const n = loc.node
+    if (n.type === 'group') {
+      const p = loc.parent
+      return p?.type === 'village' ? [p.id] : []
+    }
+    if (n.type === 'village') return [n.id]
+    return collectVillageIdsUnder(n)
   }
 
   function removeNode(id: string): boolean {
@@ -132,15 +127,50 @@ export const useBaseRegionStore = defineStore('baseRegion', () => {
     return out
   }
 
+  function listDivisionSelectOptions(): DivisionSelectOption[] {
+    const out: DivisionSelectOption[] = []
+    for (const tw of tree.value) {
+      if (tw.type !== 'township') continue
+      for (const vl of tw.children ?? []) {
+        if (vl.type !== 'village') continue
+        for (const g of vl.children ?? []) {
+          if (g.type !== 'group') continue
+          out.push({
+            value: g.id,
+            label: `${tw.name} / ${vl.name} / ${g.name}`,
+            villageId: vl.id,
+            villageName: vl.name,
+            townshipName: tw.name,
+            groupName: g.name,
+            villageNameBo: vl.nameBo,
+            townshipNameBo: tw.nameBo,
+            groupNameBo: g.nameBo,
+          })
+        }
+      }
+    }
+    return out
+  }
+
+  function resolveDivisionByGroupId(groupId: string): Omit<DivisionSelectOption, 'value' | 'label'> | null {
+    const hit = listDivisionSelectOptions().find((o) => o.value === groupId)
+    if (!hit) return null
+    const { value: _v, label: _l, ...rest } = hit
+    return rest
+  }
+
   return {
     tree,
+    townships,
+    townshipCount,
+    villageCount,
     reset,
     findNode,
-    addTownship,
-    addVillage,
     updateNode,
     getVillageIdsUnder,
     removeNode,
     listVillagesMeta,
+    listDivisionSelectOptions,
+    resolveDivisionByGroupId,
   }
 })

@@ -1,0 +1,40 @@
+.archive__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 28rpx;
+  margin-bottom: 24rpx;
+}
+
+.archive__toolbar-label {
+  font-size: 28rpx;
+  color: rgba(0, 0, 0, 0.65);
+}
+
+.archive__picker {
+  font-size: 28rpx;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.cell--block {
+  flex-direction: column;
+}
+
+.cell--block .cell__value--left {
+  text-align: left;
+  width: 100%;
+}
+
+.archive__id {
+  display: block;
+  text-align: center;
+  padding: 16rpx 0 32rpx;
+}
+
+.archive--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+}

@@ -56,6 +56,10 @@ export const useBaseCowStore = defineStore('baseCow', () => {
     }
   }
 
+  function getCowById(id: string) {
+    return cows.value.find((c) => c.id === id) ?? null
+  }
+
   return {
     cows,
     reset,
@@ -65,5 +69,6 @@ export const useBaseCowStore = defineStore('baseCow', () => {
     removeCow,
     removeByFarmerId,
     syncFarmerName,
+    getCowById,
   }
 })

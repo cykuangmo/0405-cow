@@ -1,0 +1,39 @@
+/**
+ * 必须在 element-plus/dist/index.css 之后引入。
+ * 默认样式把主色写死在 :root 里，会覆盖 main.css；此处强制与牧场绿及 --theme-primary 一致。
+ */
+:root {
+  --el-color-primary: #679d3f;
+  --el-color-primary-rgb: 103, 157, 63;
+}
+
+/* 全局生效（含 Teleport 弹窗内按钮） */
+.el-button--primary {
+  --el-button-bg-color: var(--el-color-primary);
+  --el-button-border-color: var(--el-color-primary);
+  --el-button-outline-color: var(--el-color-primary);
+  --el-button-hover-bg-color: var(--theme-primary-hover, #7aaf58);
+  --el-button-hover-border-color: var(--theme-primary-hover, #7aaf58);
+  --el-button-active-bg-color: var(--theme-primary-pressed, #5a8338);
+  --el-button-active-border-color: var(--theme-primary-pressed, #5a8338);
+}
+
+.el-button--primary.is-plain {
+  --el-button-bg-color: color-mix(in srgb, var(--el-color-primary) 12%, #fff);
+  --el-button-border-color: color-mix(in srgb, var(--el-color-primary) 35%, #e8eae5);
+  --el-button-hover-bg-color: var(--el-color-primary);
+  --el-button-hover-border-color: var(--el-color-primary);
+  --el-button-hover-text-color: #fff;
+  --el-button-active-bg-color: var(--theme-primary-pressed, #5a8338);
+  --el-button-active-border-color: var(--theme-primary-pressed, #5a8338);
+}
+
+.el-button.is-link.el-button--primary {
+  --el-button-text-color: var(--el-color-primary);
+  --el-button-hover-link-text-color: var(--theme-primary-hover, #7aaf58);
+}
+
+.el-link.el-link--primary {
+  --el-link-text-color: var(--el-color-primary);
+  --el-link-hover-text-color: var(--theme-primary-hover, #7aaf58);
+}

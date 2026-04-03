@@ -25,11 +25,18 @@ import { useBaseRegionStore } from '@/stores/base/region'
 import { useBaseFarmerStore } from '@/stores/base/farmer'
 import { useBaseCowStore } from '@/stores/base/cow'
 import { useFrontendPagination } from '@/composables/useFrontendPagination'
-import { useMockBilingual } from '@/composables/useMockBilingual'
+import { pickMockBilingual } from '@/composables/useMockBilingual'
+import type { AppLocale } from '@/i18n'
 import type { FarmerRow } from '@/mock/base/farmer'
 import type { CowRow } from '@/mock/base/cow'
+import { useI18n } from 'vue-i18n'
+import { useMobileAppRoute } from '@/composables/useMobileAppRoute'
 
-const { pick, locale } = useMockBilingual()
+const { t, locale } = useI18n()
+const isMobileApp = useMobileAppRoute()
+function pick(zh: string, bo?: string) {
+  return pickMockBilingual(locale.value as AppLocale, zh, bo)
+}
 const router = useRouter()
 const regionStore = useBaseRegionStore()
 const farmerStore = useBaseFarmerStore()
@@ -83,51 +90,43 @@ const rowTotal = computed(() => filteredData.value.length)
 const { pagination, resetPage } = useFrontendPagination(rowTotal)
 watch(keyword, () => resetPage())
 
-const villageFormOptions = computed(() => {
+const divisionFormOptions = computed(() => {
   void locale.value
-  return regionStore.listVillagesMeta().map((m) => ({
-    label: `${pick(m.townshipName, m.townshipNameBo)} / ${pick(m.villageName, m.villageNameBo)}`,
-    value: m.villageId,
-    townshipName: m.townshipName,
-    villageName: m.villageName,
-    townshipNameBo: m.townshipNameBo,
-    villageNameBo: m.villageNameBo,
-  }))
+  return regionStore.listDivisionSelectOptions().map((o) => {
+    const zh = `${o.townshipName} / ${o.villageName} / ${o.groupName}`
+    const bo =
+      o.townshipNameBo && o.villageNameBo && o.groupNameBo
+        ? `${o.townshipNameBo} / ${o.villageNameBo} / ${o.groupNameBo}`
+        : undefined
+    return { ...o, label: pick(zh, bo) }
+  })
 })
 
 const farmerSelectOptions = computed(() => {
   void locale.value
   return farmers.value.map((f) => ({
-    label: `${pick(f.headName, f.headNameBo)}（${pick(f.townshipName, f.townshipNameBo)}·${pick(f.villageName, f.villageNameBo)}）`,
+    label: `${pick(f.headName, f.headNameBo)}（${pick(f.townshipName, f.townshipNameBo)}·${pick(f.villageName, f.villageNameBo)}·${pick(f.groupName, f.groupNameBo)}）`,
     value: f.id,
     headName: f.headName,
   }))
 })
-
-function resolveVillageMeta(vid: string) {
-  const meta = villageFormOptions.value.find((o) => o.value === vid)
-  return meta
-    ? {
-        townshipName: meta.townshipName,
-        villageName: meta.villageName,
-        townshipNameBo: meta.townshipNameBo,
-        villageNameBo: meta.villageNameBo,
-      }
-    : { townshipName: '', villageName: '', townshipNameBo: undefined, villageNameBo: undefined }
-}
 
 /* —— 养殖户弹窗 —— */
 const farmerModalShow = ref(false)
 const farmerModalMode = ref<'add' | 'edit'>('add')
 const farmerEditingId = ref<string | null>(null)
 const farmerForm = ref({
-  villageSelect: null as string | null,
+  divisionSelect: null as string | null,
   headName: '',
   idCard: '',
   phone: '',
+  homeAddress: '',
   familySize: 4,
   laborForce: 2,
-  breedingCondition: '',
+  shedAreaSqm: 120,
+  scaleCurrent: '',
+  facilityDesc: '',
+  bankAccount: '',
 })
 
 function openFarmerModal(mode: 'add' | 'edit', row?: FarmerRow) {
@@ -135,57 +134,70 @@ function openFarmerModal(mode: 'add' | 'edit', row?: FarmerRow) {
   if (mode === 'add') {
     farmerEditingId.value = null
     farmerForm.value = {
-      villageSelect: villageFormOptions.value[0]?.value ?? null,
+      divisionSelect: divisionFormOptions.value[0]?.value ?? null,
       headName: '',
       idCard: '',
       phone: '',
+      homeAddress: '',
       familySize: 4,
       laborForce: 2,
-      breedingCondition: '',
+      shedAreaSqm: 120,
+      scaleCurrent: '',
+      facilityDesc: '',
+      bankAccount: '',
     }
   } else if (row) {
     farmerEditingId.value = row.id
     farmerForm.value = {
-      villageSelect: row.villageId,
+      divisionSelect: row.groupId,
       headName: row.headName,
       idCard: row.idCard,
       phone: row.phone,
+      homeAddress: row.homeAddress,
       familySize: row.familySize,
       laborForce: row.laborForce,
-      breedingCondition: row.breedingCondition,
+      shedAreaSqm: row.shedAreaSqm,
+      scaleCurrent: row.scaleCurrent,
+      facilityDesc: row.facilityDesc,
+      bankAccount: row.bankAccount,
     }
   }
   farmerModalShow.value = true
 }
 
 function submitFarmerModal() {
-  if (!farmerForm.value.villageSelect) {
-    message.warning('请选择所属行政村')
+  if (!farmerForm.value.divisionSelect) {
+    message.warning(t('farmer.msgSelectDivision'))
     return
   }
   if (!farmerForm.value.headName.trim() || !farmerForm.value.phone.trim()) {
-    message.warning('请填写户主与联系电话')
+    message.warning(t('farmer.msgHeadPhone'))
     return
   }
-  const { townshipName, villageName, townshipNameBo, villageNameBo } = resolveVillageMeta(
-    farmerForm.value.villageSelect,
-  )
-  if (!townshipName) {
-    message.warning('行政村数据无效')
+  const div = regionStore.resolveDivisionByGroupId(farmerForm.value.divisionSelect)
+  if (!div) {
+    message.warning(t('farmer.msgInvalidDivision'))
     return
   }
   const payload = {
-    villageId: farmerForm.value.villageSelect,
-    villageName,
-    villageNameBo,
-    townshipName,
-    townshipNameBo,
+    villageId: div.villageId,
+    groupId: farmerForm.value.divisionSelect,
+    groupName: div.groupName,
+    groupNameBo: div.groupNameBo,
+    villageName: div.villageName,
+    villageNameBo: div.villageNameBo,
+    townshipName: div.townshipName,
+    townshipNameBo: div.townshipNameBo,
     headName: farmerForm.value.headName.trim(),
     idCard: farmerForm.value.idCard.trim(),
     phone: farmerForm.value.phone.trim(),
+    homeAddress: farmerForm.value.homeAddress.trim(),
     familySize: Number(farmerForm.value.familySize) || 0,
     laborForce: Number(farmerForm.value.laborForce) || 0,
-    breedingCondition: farmerForm.value.breedingCondition.trim(),
+    shedAreaSqm: Number(farmerForm.value.shedAreaSqm) || 0,
+    scaleCurrent: farmerForm.value.scaleCurrent.trim(),
+    facilityDesc: farmerForm.value.facilityDesc.trim(),
+    bankAccount: farmerForm.value.bankAccount.trim(),
   }
   if (farmerModalMode.value === 'add') {
     farmerStore.addFarmer(payload)
@@ -199,17 +211,18 @@ function submitFarmerModal() {
 
 function confirmDeleteFarmer(row: FarmerRow) {
   const n = cowStore.countByFarmerId(row.id)
+  const name = pick(row.headName, row.headNameBo)
   dialog.warning({
-    title: '确认删除',
+    title: t('common.confirmDeleteTitle'),
     content:
       n > 0
-        ? `确定删除养殖户「${pick(row.headName, row.headNameBo)}」？将同步删除其名下 ${n} 头奶牛档案，且不可恢复。`
-        : `确定删除养殖户「${pick(row.headName, row.headNameBo)}」？删除后不可恢复。`,
-    positiveText: '确定删除',
-    negativeText: '取消',
+        ? t('cow.deleteFarmerWithCows', { name, n })
+        : t('cow.deleteFarmerPlain', { name }),
+    positiveText: t('common.confirmDeleteOk'),
+    negativeText: t('common.cancel'),
     onPositiveClick: () => {
       farmerStore.removeFarmer(row.id)
-      message.success('已删除')
+      message.success(t('common.deleted'))
     },
   })
 }
@@ -267,16 +280,16 @@ function openCowModal(mode: 'add' | 'edit', farmerId?: string, cow?: CowRow) {
 
 function submitCowModal() {
   if (!cowForm.value.farmerId) {
-    message.warning('请选择所属养殖户')
+    message.warning(t('cow.msgSelectFarmer'))
     return
   }
   if (!cowForm.value.earTag.trim() || !cowForm.value.breed.trim()) {
-    message.warning('请填写耳标号与品种')
+    message.warning(t('cow.msgEarTagBreed'))
     return
   }
   const fr = farmers.value.find((f) => f.id === cowForm.value.farmerId)
   if (!fr) {
-    message.warning('养殖户不存在')
+    message.warning(t('cow.msgNoFarmer'))
     return
   }
   const payload = {
@@ -305,13 +318,13 @@ function submitCowModal() {
 
 function confirmDeleteCow(cow: CowRow) {
   dialog.warning({
-    title: '确认删除',
-    content: `确定删除耳标「${cow.earTag}」的奶牛档案？删除后不可恢复。`,
-    positiveText: '确定删除',
-    negativeText: '取消',
+    title: t('common.confirmDeleteTitle'),
+    content: t('cow.deleteCow', { tag: cow.earTag }),
+    positiveText: t('common.confirmDeleteOk'),
+    negativeText: t('common.cancel'),
     onPositiveClick: () => {
       cowStore.removeCow(cow.id)
-      message.success('已删除')
+      message.success(t('common.deleted'))
     },
   })
 }
@@ -331,11 +344,19 @@ function confirmPickAdd() {
   else openCowModal('add')
 }
 
+const sexSelectOptions = computed(() => {
+  void locale.value
+  return [
+    { label: t('common.female'), value: '母' as const },
+    { label: t('common.male'), value: '公' as const },
+  ]
+})
+
 const columns = computed((): DataTableColumns<FarmerWithCows> => {
   void locale.value
   return [
   {
-    title: '户主',
+    title: t('common.headName'),
     key: 'headName',
     width: 100,
     ellipsis: { tooltip: true },
@@ -344,17 +365,17 @@ const columns = computed((): DataTableColumns<FarmerWithCows> => {
     },
   },
   {
-    title: '乡镇 / 村',
+    title: t('common.townshipVillageGroup'),
     key: 'addr',
-    minWidth: 180,
+    minWidth: 220,
     ellipsis: { tooltip: true },
     render(row) {
-      return `${pick(row.townshipName, row.townshipNameBo)} · ${pick(row.villageName, row.villageNameBo)}`
+      return `${pick(row.townshipName, row.townshipNameBo)} · ${pick(row.villageName, row.villageNameBo)} · ${pick(row.groupName, row.groupNameBo)}`
     },
   },
-  { title: '联系电话', key: 'phone', width: 130 },
+  { title: t('common.contactPhone'), key: 'phone', width: 130 },
   {
-    title: '存栏奶牛',
+    title: t('common.cowsOnHand'),
     key: 'cnt',
     width: 96,
     align: 'center',
@@ -363,7 +384,7 @@ const columns = computed((): DataTableColumns<FarmerWithCows> => {
     },
   },
   {
-    title: '操作',
+    title: t('common.actions'),
     key: 'actions',
     width: 260,
     fixed: 'right',
@@ -380,9 +401,12 @@ const columns = computed((): DataTableColumns<FarmerWithCows> => {
                 type: 'info',
                 size: 'small',
                 onClick: () =>
-                  router.push({ name: 'base-cow-farmer', params: { farmerId: row.id } }),
+                  router.push({
+                    name: isMobileApp.value ? 'mobile-app-base-cow-farmer' : 'base-cow-farmer',
+                    params: { farmerId: row.id },
+                  }),
               },
-              { default: () => '奶牛明细' },
+              { default: () => t('common.cowDetail') },
             ),
             h(
               NButton,
@@ -393,7 +417,7 @@ const columns = computed((): DataTableColumns<FarmerWithCows> => {
                 onClick: () => openFarmerModal('edit', row),
               },
               {
-                default: () => '编辑',
+                default: () => t('common.edit'),
                 icon: () => h(NIcon, null, { default: () => h(CreateOutline) }),
               },
             ),
@@ -405,7 +429,7 @@ const columns = computed((): DataTableColumns<FarmerWithCows> => {
                 onClick: () => confirmDeleteFarmer(row),
               },
               {
-                default: () => '删除',
+                default: () => t('common.delete'),
                 icon: () => h(NIcon, null, { default: () => h(TrashOutline) }),
               },
             ),
@@ -423,9 +447,9 @@ function handleSearch() {
 </script>
 
 <template>
-  <NCard class="page-card page-card--fill" title="奶牛档案" :bordered="false">
+  <NCard class="page-card page-card--fill" :title="t('cow.pageTitle')" :bordered="false">
     <template #header-extra>
-      <span class="page-card__hint">养殖户列表；户内奶牛请在「奶牛明细」子页面查看与维护</span>
+      <span class="page-card__hint">{{ t('cow.hint') }}</span>
     </template>
 
     <div class="base-page base-page--table">
@@ -433,7 +457,7 @@ function handleSearch() {
         <NInput
           v-model:value="keyword"
           clearable
-          placeholder="户主、电话、耳标、品种、乡镇村"
+          :placeholder="t('cow.searchPh')"
           style="width: 18rem"
           @keyup.enter="handleSearch"
         />
@@ -441,13 +465,13 @@ function handleSearch() {
           <template #icon>
             <SearchOutline />
           </template>
-          搜索
+          {{ t('common.search') }}
         </NButton>
         <NButton type="primary" @click="openAddPicker">
           <template #icon>
             <AddOutline />
           </template>
-          新增
+          {{ t('common.add') }}
         </NButton>
       </div>
 
@@ -466,17 +490,17 @@ function handleSearch() {
       </div>
     </div>
 
-    <NModal v-model:show="pickModalShow" preset="card" title="新增" style="width: 22rem" :mask-closable="false">
+    <NModal v-model:show="pickModalShow" preset="card" :title="t('common.add')" style="width: 22rem" :mask-closable="false">
       <NRadioGroup v-model:value="pickAddKind" name="pickAddKind">
         <NSpace vertical>
-          <NRadio value="cow">新增奶牛档案</NRadio>
-          <NRadio value="farmer">新增养殖户</NRadio>
+          <NRadio value="cow">{{ t('cow.pickAddCow') }}</NRadio>
+          <NRadio value="farmer">{{ t('cow.pickAddFarmer') }}</NRadio>
         </NSpace>
       </NRadioGroup>
       <template #footer>
         <NSpace justify="end">
-          <NButton @click="pickModalShow = false">取消</NButton>
-          <NButton type="primary" @click="confirmPickAdd">下一步</NButton>
+          <NButton @click="pickModalShow = false">{{ t('common.cancel') }}</NButton>
+          <NButton type="primary" @click="confirmPickAdd">{{ t('common.nextStep') }}</NButton>
         </NSpace>
       </template>
     </NModal>
@@ -484,48 +508,60 @@ function handleSearch() {
     <NModal
       v-model:show="farmerModalShow"
       preset="card"
-      :title="farmerModalMode === 'add' ? '新增' : '编辑'"
-      style="width: 28rem"
+      :title="farmerModalMode === 'add' ? t('common.add') : t('common.edit')"
+      style="width: 32rem"
       :mask-closable="false"
     >
-      <NForm label-placement="left" label-width="96">
-        <NFormItem label="行政村">
+      <NForm label-placement="left" label-width="120">
+        <NFormItem :label="t('common.headName')">
+          <NInput v-model:value="farmerForm.headName" />
+        </NFormItem>
+        <NFormItem :label="t('common.idCard')">
+          <NInput v-model:value="farmerForm.idCard" />
+        </NFormItem>
+        <NFormItem :label="t('common.contactPhone')">
+          <NInput v-model:value="farmerForm.phone" />
+        </NFormItem>
+        <NFormItem :label="t('common.adminDivision')">
           <NSelect
-            v-model:value="farmerForm.villageSelect"
+            v-model:value="farmerForm.divisionSelect"
             filterable
-            placeholder="请选择行政村"
-            :options="villageFormOptions"
+            :placeholder="t('farmer.phSelectDivision')"
+            :options="divisionFormOptions"
             value-field="value"
             label-field="label"
           />
         </NFormItem>
-        <NFormItem label="户主">
-          <NInput v-model:value="farmerForm.headName" />
+        <NFormItem :label="t('common.homeAddress')">
+          <NInput v-model:value="farmerForm.homeAddress" />
         </NFormItem>
-        <NFormItem label="身份证号">
-          <NInput v-model:value="farmerForm.idCard" />
-        </NFormItem>
-        <NFormItem label="联系电话">
-          <NInput v-model:value="farmerForm.phone" />
-        </NFormItem>
-        <NFormItem label="家庭人口">
+        <NFormItem :label="t('common.familySize')">
           <NInputNumber v-model:value="farmerForm.familySize" :min="1" :max="30" style="width: 100%" />
         </NFormItem>
-        <NFormItem label="劳动力">
+        <NFormItem :label="t('common.laborForce')">
           <NInputNumber v-model:value="farmerForm.laborForce" :min="0" :max="30" style="width: 100%" />
         </NFormItem>
-        <NFormItem label="养殖条件">
+        <NFormItem :label="t('common.shedArea')">
+          <NInputNumber v-model:value="farmerForm.shedAreaSqm" :min="0" :max="99999" style="width: 100%" />
+        </NFormItem>
+        <NFormItem :label="t('common.scaleCurrent')">
+          <NInput v-model:value="farmerForm.scaleCurrent" :placeholder="t('farmer.phScale')" />
+        </NFormItem>
+        <NFormItem :label="t('common.facilitySupport')">
           <NInput
-            v-model:value="farmerForm.breedingCondition"
+            v-model:value="farmerForm.facilityDesc"
             type="textarea"
             :autosize="{ minRows: 2, maxRows: 5 }"
           />
         </NFormItem>
+        <NFormItem :label="t('common.bankAccount')">
+          <NInput v-model:value="farmerForm.bankAccount" />
+        </NFormItem>
       </NForm>
       <template #footer>
         <NSpace justify="end">
-          <NButton @click="farmerModalShow = false">取消</NButton>
-          <NButton type="primary" @click="submitFarmerModal">确定</NButton>
+          <NButton @click="farmerModalShow = false">{{ t('common.cancel') }}</NButton>
+          <NButton type="primary" @click="submitFarmerModal">{{ t('common.confirm') }}</NButton>
         </NSpace>
       </template>
     </NModal>
@@ -533,59 +569,53 @@ function handleSearch() {
     <NModal
       v-model:show="cowModalShow"
       preset="card"
-      :title="cowModalMode === 'add' ? '新增' : '编辑'"
+      :title="cowModalMode === 'add' ? t('common.add') : t('common.edit')"
       style="width: 28rem"
       :mask-closable="false"
     >
       <NForm label-placement="left" label-width="108">
-        <NFormItem label="所属养殖户">
+        <NFormItem :label="t('common.belongFarmer')">
           <NSelect
             v-model:value="cowForm.farmerId"
             filterable
-            placeholder="请选择养殖户"
+            :placeholder="t('common.selectFarmer')"
             :options="farmerSelectOptions"
             value-field="value"
             label-field="label"
           />
         </NFormItem>
-        <NFormItem label="耳标号">
-          <NInput v-model:value="cowForm.earTag" placeholder="如 NML-2026-xxxx" />
+        <NFormItem :label="t('common.earTag')">
+          <NInput v-model:value="cowForm.earTag" :placeholder="t('common.earTagPh')" />
         </NFormItem>
-        <NFormItem label="品种">
+        <NFormItem :label="t('common.breed')">
           <NInput v-model:value="cowForm.breed" />
         </NFormItem>
-        <NFormItem label="性别">
-          <NSelect
-            v-model:value="cowForm.sex"
-            :options="[
-              { label: '母', value: '母' },
-              { label: '公', value: '公' },
-            ]"
-          />
+        <NFormItem :label="t('common.sex')">
+          <NSelect v-model:value="cowForm.sex" :options="sexSelectOptions" />
         </NFormItem>
-        <NFormItem label="月龄">
+        <NFormItem :label="t('common.ageMonths')">
           <NInputNumber v-model:value="cowForm.ageMonths" :min="0" :max="240" style="width: 100%" />
         </NFormItem>
-        <NFormItem label="来源">
+        <NFormItem :label="t('common.source')">
           <NInput v-model:value="cowForm.source" />
         </NFormItem>
-        <NFormItem label="采购价(元)">
+        <NFormItem :label="t('common.purchasePrice')">
           <NInputNumber v-model:value="cowForm.purchasePrice" :min="0" style="width: 100%" />
         </NFormItem>
-        <NFormItem label="补助(元)">
+        <NFormItem :label="t('common.subsidy')">
           <NInputNumber v-model:value="cowForm.subsidyAmount" :min="0" style="width: 100%" />
         </NFormItem>
-        <NFormItem label="自筹(元)">
+        <NFormItem :label="t('common.selfPaid')">
           <NInputNumber v-model:value="cowForm.selfPaid" :min="0" style="width: 100%" />
         </NFormItem>
-        <NFormItem label="备注">
+        <NFormItem :label="t('common.remark')">
           <NInput v-model:value="cowForm.remark" type="textarea" :autosize="{ minRows: 2, maxRows: 4 }" />
         </NFormItem>
       </NForm>
       <template #footer>
         <NSpace justify="end">
-          <NButton @click="cowModalShow = false">取消</NButton>
-          <NButton type="primary" @click="submitCowModal">确定</NButton>
+          <NButton @click="cowModalShow = false">{{ t('common.cancel') }}</NButton>
+          <NButton type="primary" @click="submitCowModal">{{ t('common.confirm') }}</NButton>
         </NSpace>
       </template>
     </NModal>

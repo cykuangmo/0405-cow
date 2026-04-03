@@ -31,8 +31,12 @@ import { useProcessProgressStore } from '@/stores/process/progress'
 import { useProcessTaskStore } from '@/stores/process/task'
 import type { TaskRow } from '@/mock/process/task'
 import { useCountUp } from '@/views/screen/composables/useCountUp'
+import { useI18n } from 'vue-i18n'
+import { useMobileAppRoute } from '@/composables/useMobileAppRoute'
 
 const router = useRouter()
+const isMobileApp = useMobileAppRoute()
+const { t, locale } = useI18n()
 
 const cowStore = useBaseCowStore()
 const farmerStore = useBaseFarmerStore()
@@ -45,7 +49,7 @@ const taskStore = useProcessTaskStore()
 
 const { cows } = storeToRefs(cowStore)
 const { farmers } = storeToRefs(farmerStore)
-const { tree } = storeToRefs(regionStore)
+const { townshipCount, villageCount } = storeToRefs(regionStore)
 const { rows: milkRows } = storeToRefs(milkStore)
 const { rows: immunityRows } = storeToRefs(immunityStore)
 const { rows: fundRows } = storeToRefs(fundStore)
@@ -53,11 +57,6 @@ const { rows: progressRows } = storeToRefs(progressStore)
 const { rows: taskRows } = storeToRefs(taskStore)
 
 // ---- KPI 数据 ----
-
-const townshipCount = computed(() => tree.value.length)
-const villageCount = computed(() =>
-  tree.value.reduce((n, t) => n + (t.children?.length ?? 0), 0),
-)
 
 const latestMonthMilkKg = computed(() => {
   const rows = milkRows.value
@@ -87,62 +86,65 @@ const { display: milkDisplay } = useCountUp(() => latestMonthMilkKg.value)
 const { display: immunityDisplay } = useCountUp(() => immunityRate.value)
 const { display: pendingDisplay } = useCountUp(() => pendingTaskCount.value)
 
-const kpiItems = computed(() => [
-  {
-    label: '在档奶牛',
-    value: Math.round(cowCountDisplay.value),
-    unit: '头',
-    icon: PawOutline,
-    color: '#B8955C',
-    bg: '#f7f1e6',
-    iconBg: 'rgba(184, 149, 92, 0.14)',
-  },
-  {
-    label: '登记养殖户',
-    value: Math.round(farmerCountDisplay.value),
-    unit: '户',
-    icon: PeopleOutline,
-    color: '#3d7ab8',
-    bg: '#ebf2fa',
-    iconBg: 'rgba(61, 122, 184, 0.12)',
-  },
-  {
-    label: '覆盖乡镇',
-    value: Math.round(townshipDisplay.value),
-    unit: '个',
-    icon: LocationOutline,
-    color: '#4d8f3d',
-    bg: '#eef5ea',
-    iconBg: 'rgba(77, 143, 61, 0.12)',
-  },
-  {
-    label: '本月产奶量',
-    value: Math.round(milkDisplay.value * 10) / 10,
-    unit: 'kg',
-    icon: WaterOutline,
-    color: '#c96a2a',
-    bg: '#fdf3ea',
-    iconBg: 'rgba(201, 106, 42, 0.12)',
-  },
-  {
-    label: '免疫完成率',
-    value: Math.round(immunityDisplay.value),
-    unit: '%',
-    icon: MedicalOutline,
-    color: '#2a8f6e',
-    bg: '#eaf5f1',
-    iconBg: 'rgba(42, 143, 110, 0.12)',
-  },
-  {
-    label: '任务待办',
-    value: Math.round(pendingDisplay.value),
-    unit: '条',
-    icon: CheckmarkDoneOutline,
-    color: '#c45c68',
-    bg: '#f9eef0',
-    iconBg: 'rgba(196, 92, 104, 0.12)',
-  },
-])
+const kpiItems = computed(() => {
+  void locale.value
+  return [
+    {
+      label: t('dashboard.kpiCows'),
+      value: Math.round(cowCountDisplay.value),
+      unit: t('common.unitHead'),
+      icon: PawOutline,
+      color: '#B8955C',
+      bg: '#f7f1e6',
+      iconBg: 'rgba(184, 149, 92, 0.14)',
+    },
+    {
+      label: t('dashboard.kpiFarmers'),
+      value: Math.round(farmerCountDisplay.value),
+      unit: t('common.unitHouse'),
+      icon: PeopleOutline,
+      color: '#3d7ab8',
+      bg: '#ebf2fa',
+      iconBg: 'rgba(61, 122, 184, 0.12)',
+    },
+    {
+      label: t('dashboard.kpiTownship'),
+      value: Math.round(townshipDisplay.value),
+      unit: t('common.unitPiece'),
+      icon: LocationOutline,
+      color: '#4d8f3d',
+      bg: '#eef5ea',
+      iconBg: 'rgba(77, 143, 61, 0.12)',
+    },
+    {
+      label: t('dashboard.kpiMilkMonth'),
+      value: Math.round(milkDisplay.value * 10) / 10,
+      unit: t('common.unitKg'),
+      icon: WaterOutline,
+      color: '#c96a2a',
+      bg: '#fdf3ea',
+      iconBg: 'rgba(201, 106, 42, 0.12)',
+    },
+    {
+      label: t('dashboard.kpiImmunity'),
+      value: Math.round(immunityDisplay.value),
+      unit: '%',
+      icon: MedicalOutline,
+      color: '#2a8f6e',
+      bg: '#eaf5f1',
+      iconBg: 'rgba(42, 143, 110, 0.12)',
+    },
+    {
+      label: t('dashboard.kpiTasks'),
+      value: Math.round(pendingDisplay.value),
+      unit: t('common.unitItem'),
+      icon: CheckmarkDoneOutline,
+      color: '#c45c68',
+      bg: '#f9eef0',
+      iconBg: 'rgba(196, 92, 104, 0.12)',
+    },
+  ]
+})
 
 // ---- 图表数据 ----
 
@@ -157,7 +159,9 @@ const milkByDate = computed(() => {
   return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]))
 })
 
-const optMilkLine = computed(() => ({
+const optMilkLine = computed(() => {
+  void locale.value
+  return {
   tooltip: {
     trigger: 'axis',
     backgroundColor: '#fff',
@@ -179,7 +183,7 @@ const optMilkLine = computed(() => ({
   },
   series: [
     {
-      name: '日产奶(kg)',
+      name: t('common.dailyMilkKg'),
       type: 'line',
       smooth: true,
       symbol: 'circle',
@@ -201,19 +205,24 @@ const optMilkLine = computed(() => ({
   ],
   animationDuration: 1000,
   animationEasing: 'cubicOut' as const,
-}))
+  }
+})
 
 // 品种分布
 const breedAgg = computed(() => {
+  void locale.value
+  const other = t('common.other')
   const m = new Map<string, number>()
   for (const c of cows.value) {
-    const b = c.breed || '其他'
+    const b = c.breed || other
     m.set(b, (m.get(b) ?? 0) + 1)
   }
   return [...m.entries()].map(([name, value]) => ({ name, value }))
 })
 
-const optBreedDonut = computed(() => ({
+const optBreedDonut = computed(() => {
+  void locale.value
+  return {
   tooltip: {
     trigger: 'item',
     backgroundColor: '#fff',
@@ -238,14 +247,15 @@ const optBreedDonut = computed(() => ({
   ],
   animationDuration: 1000,
   animationEasing: 'cubicOut' as const,
-}))
+  }
+})
 
 // 乡镇养殖对比
 const farmerTownshipMap = computed(() => {
   const m = new Map<string, number>()
   for (const f of farmers.value) {
-    const t = f.townshipName || '未知'
-    m.set(t, (m.get(t) ?? 0) + 1)
+    const town = f.townshipName || '未知'
+    m.set(town, (m.get(town) ?? 0) + 1)
   }
   return m
 })
@@ -254,8 +264,8 @@ const cowTownshipMap = computed(() => {
   const idToTown = new Map(farmers.value.map((f) => [f.id, f.townshipName]))
   const m = new Map<string, number>()
   for (const c of cows.value) {
-    const t = idToTown.get(c.farmerId) ?? '未知'
-    m.set(t, (m.get(t) ?? 0) + 1)
+    const town = idToTown.get(c.farmerId) ?? '未知'
+    m.set(town, (m.get(town) ?? 0) + 1)
   }
   return m
 })
@@ -266,7 +276,9 @@ const townshipKeys = computed(() => {
   return keys.slice(0, 10)
 })
 
-const optTownship = computed(() => ({
+const optTownship = computed(() => {
+  void locale.value
+  return {
   tooltip: {
     trigger: 'axis',
     backgroundColor: '#fff',
@@ -274,7 +286,7 @@ const optTownship = computed(() => ({
     textStyle: { color: '#4E5969' },
   },
   legend: {
-    data: ['奶牛存栏', '养殖户'],
+    data: [t('common.cowsInventory'), t('common.farmer')],
     textStyle: { color: '#86909C', fontSize: 11 },
     top: 0,
   },
@@ -295,14 +307,14 @@ const optTownship = computed(() => ({
   barCategoryGap: '42%',
   series: [
     {
-      name: '奶牛存栏',
+      name: t('common.cowsInventory'),
       type: 'bar',
       barMaxWidth: 20,
       data: townshipKeys.value.map((k) => cowTownshipMap.value.get(k) ?? 0),
       itemStyle: { borderRadius: [2, 2, 0, 0] },
     },
     {
-      name: '养殖户',
+      name: t('common.farmer'),
       type: 'bar',
       barMaxWidth: 20,
       data: townshipKeys.value.map((k) => farmerTownshipMap.value.get(k) ?? 0),
@@ -311,7 +323,8 @@ const optTownship = computed(() => ({
   ],
   animationDuration: 1000,
   animationEasing: 'cubicOut' as const,
-}))
+  }
+})
 
 // 资金收支
 const fundByCategory = computed(() => {
@@ -325,16 +338,18 @@ const fundByCategory = computed(() => {
   return [...cats.entries()].map(([name, v]) => ({ name, ...v }))
 })
 
-const optFundStack = computed(() => ({
+const optFundStack = computed(() => {
+  void locale.value
+  return {
   tooltip: {
     trigger: 'axis',
     backgroundColor: '#fff',
     borderColor: '#e5e6eb',
     textStyle: { color: '#4E5969' },
-    valueFormatter: (v: number) => `${(v / 10000).toFixed(1)} 万`,
+    valueFormatter: (v: number) => t('dashboard.fundTooltipWan', { v: (v / 10000).toFixed(1) }),
   },
   legend: {
-    data: ['收入', '支出'],
+    data: [t('common.income'), t('common.expense')],
     textStyle: { color: '#86909C', fontSize: 11 },
     top: 0,
   },
@@ -352,7 +367,7 @@ const optFundStack = computed(() => ({
     axisLabel: {
       color: '#86909C',
       fontSize: 11,
-      formatter: (v: number) => `${(v / 10000).toFixed(0)}万`,
+      formatter: (v: number) => t('dashboard.fundAxisWan', { v: (v / 10000).toFixed(0) }),
     },
     splitLine: { lineStyle: { color: '#F0F0F0' } },
   },
@@ -360,7 +375,7 @@ const optFundStack = computed(() => ({
   barCategoryGap: '40%',
   series: [
     {
-      name: '收入',
+      name: t('common.income'),
       type: 'bar',
       stack: 'total',
       barMaxWidth: 24,
@@ -368,7 +383,7 @@ const optFundStack = computed(() => ({
       itemStyle: { borderRadius: [0, 0, 0, 0] },
     },
     {
-      name: '支出',
+      name: t('common.expense'),
       type: 'bar',
       stack: 'total',
       barMaxWidth: 24,
@@ -378,7 +393,8 @@ const optFundStack = computed(() => ({
   ],
   animationDuration: 1000,
   animationEasing: 'cubicOut' as const,
-}))
+  }
+})
 
 // ---- 项目进度 ----
 
@@ -413,28 +429,31 @@ function priorityType(priority: string) {
   return 'default' as const
 }
 
-const taskColumns: DataTableColumn<TaskRow>[] = [
-  { title: '任务', key: 'title', ellipsis: { tooltip: true }, width: 200 },
-  { title: '类型', key: 'type', width: 70 },
-  { title: '截止日期', key: 'dueDate', width: 110 },
+const taskColumns = computed((): DataTableColumn<TaskRow>[] => {
+  void locale.value
+  return [
+  { title: t('dashboard.colTask'), key: 'title', ellipsis: { tooltip: true }, width: 200 },
+  { title: t('common.type'), key: 'type', width: 70 },
+  { title: t('dashboard.colDueDate'), key: 'dueDate', width: 110 },
   {
-    title: '优先级',
+    title: t('dashboard.colPriority'),
     key: 'priority',
     width: 75,
     render: (row) =>
       h(NTag, { type: priorityType(row.priority), size: 'small', bordered: false }, () => row.priority),
   },
   {
-    title: '状态',
+    title: t('common.status'),
     key: 'status',
     width: 80,
     render: (row) =>
       h(NTag, { type: statusType(row.status), size: 'small', bordered: false }, () => row.status),
   },
 ]
+})
 
 function goToTasks() {
-  void router.push('/process/task')
+  void router.push(isMobileApp.value ? '/mobile/app/project/task' : '/process/task')
 }
 </script>
 
@@ -465,16 +484,16 @@ function goToTasks() {
 
     <!-- 四个图表同一行 -->
     <section class="dashboard__row dashboard__row--charts">
-      <NCard class="dashboard__card" title="产奶趋势" size="small">
+      <NCard class="dashboard__card" :title="t('dashboard.cardMilkTrend')" size="small">
         <VChart class="dashboard__chart dashboard__chart--h260" :option="optMilkLine" autoresize />
       </NCard>
-      <NCard class="dashboard__card" title="牛群品种分布" size="small">
+      <NCard class="dashboard__card" :title="t('dashboard.cardBreed')" size="small">
         <VChart class="dashboard__chart dashboard__chart--h260" :option="optBreedDonut" autoresize />
       </NCard>
-      <NCard class="dashboard__card" title="乡镇养殖对比" size="small">
+      <NCard class="dashboard__card" :title="t('dashboard.cardTownship')" size="small">
         <VChart class="dashboard__chart dashboard__chart--h260" :option="optTownship" autoresize />
       </NCard>
-      <NCard class="dashboard__card" title="资金收支概览" size="small">
+      <NCard class="dashboard__card" :title="t('dashboard.cardFund')" size="small">
         <VChart class="dashboard__chart dashboard__chart--h260" :option="optFundStack" autoresize />
       </NCard>
     </section>
@@ -502,7 +521,7 @@ function goToTasks() {
           </div>
         </div>
       </NCard>
-      <NCard class="dashboard__card dashboard__card--half" title="待办任务" size="small">
+      <NCard class="dashboard__card dashboard__card--half" :title="t('dashboard.cardTasks')" size="small">
         <NDataTable
           :columns="taskColumns"
           :data="activeTasks"
@@ -513,7 +532,7 @@ function goToTasks() {
           class="dashboard__task-table"
         />
         <div class="dashboard__task-footer">
-          <NButton text type="primary" @click="goToTasks">查看全部任务</NButton>
+          <NButton text type="primary" @click="goToTasks">{{ t('dashboard.viewAllTasks') }}</NButton>
         </div>
       </NCard>
     </section>
@@ -552,15 +571,20 @@ function goToTasks() {
   position: relative;
   display: flex;
   align-items: stretch;
-  border-radius: 0.5rem;
-  border: 1px solid rgba(0, 0, 0, 0.04);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  border-radius: 0.625rem;
+  border: 1px solid color-mix(in srgb, var(--theme-primary, #679d3f) 12%, #e8eae5);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
   overflow: hidden;
-  transition: box-shadow 0.2s, transform 0.2s;
+  transition:
+    box-shadow 0.22s ease,
+    transform 0.22s ease,
+    border-color 0.22s ease;
 }
 
 .kpi-card:hover {
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.08);
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--theme-primary, #679d3f) 22%, #e8eae5);
 }
 
 .kpi-card__body {
@@ -649,7 +673,7 @@ function goToTasks() {
 }
 
 .dashboard__card {
-  border-radius: 0.5rem;
+  border-radius: 0.625rem;
 }
 
 .dashboard__chart {

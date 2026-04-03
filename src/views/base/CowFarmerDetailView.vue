@@ -25,8 +25,10 @@ import { useBaseCowStore } from '@/stores/base/cow'
 import { useFrontendPagination } from '@/composables/useFrontendPagination'
 import { useMockBilingual } from '@/composables/useMockBilingual'
 import type { CowRow } from '@/mock/base/cow'
+import { useMobileAppRoute } from '@/composables/useMobileAppRoute'
 
 const { pick, locale } = useMockBilingual()
+const isMobileApp = useMobileAppRoute()
 const route = useRoute()
 const router = useRouter()
 const farmerStore = useBaseFarmerStore()
@@ -298,7 +300,7 @@ const columns = computed(() => {
 })
 
 function goBack() {
-  router.push({ name: 'base-cow' })
+  router.push({ name: isMobileApp.value ? 'mobile-app-base-cow' : 'base-cow' })
 }
 </script>
 
@@ -317,7 +319,8 @@ function goBack() {
     <template #header-extra>
       <span class="page-card__hint"
         >{{ pick(farmer.townshipName, farmer.townshipNameBo) }} ·
-        {{ pick(farmer.villageName, farmer.villageNameBo) }} · 共 {{ cowList.length }} 头</span
+        {{ pick(farmer.villageName, farmer.villageNameBo) }} ·
+        {{ pick(farmer.groupName, farmer.groupNameBo) }} · 共 {{ cowList.length }} 头</span
       >
     </template>
 

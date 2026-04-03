@@ -1,0 +1,14 @@
+<view class="page index">
+  <view class="index__hero card">
+    <text class="index__name">优质奶牛管理信息系统</text>
+    <text class="index__sub muted">移动端演示 · 扫码查看与后台一致的奶牛档案（静态数据）</text>
+  </view>
+
+  <button class="btn-primary" bindtap="onScan">扫耳标二维码</button>
+  <button class="btn-secondary" bindtap="goList">从列表选择（演示）</button>
+
+  <view class="index__tips card">
+    <text class="index__tips-title">扫码说明</text>
+    <text class="muted">支持：① 内容为耳标号（如 NML-2026-0001）；② 含路径 /trace/share/cw-001 或完整 H5 URL；③ /trace/public/ 耳标编码。</text>
+  </view>
+</view>

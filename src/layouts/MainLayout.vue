@@ -8,17 +8,18 @@ import {
   NLayoutContent,
   NMenu,
   NIcon,
+  NButton,
   NDropdown,
   type MenuOption,
 } from 'naive-ui'
-import { LogOutOutline, PersonOutline, CloseOutline } from '@vicons/ionicons5'
+import { LogOutOutline, PersonOutline, CloseOutline, PhonePortraitOutline } from '@vicons/ionicons5'
 import { menuConfig, type MenuItemConfig } from '@/router/menu'
 import LanguageSwitch from '@/components/LanguageSwitch.vue'
 import { useTabsStore } from '@/stores/tabs'
 import { useAuthStore } from '@/stores/auth'
 import { useI18n } from 'vue-i18n'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
 const authStore = useAuthStore()
 const route = useRoute()
@@ -46,7 +47,10 @@ function buildMenuOptions(items: MenuItemConfig[]): MenuOption[] {
   }))
 }
 
-const menuOptions = computed<MenuOption[]>(() => buildMenuOptions(menuConfig))
+const menuOptions = computed<MenuOption[]>(() => {
+  void locale.value
+  return buildMenuOptions(menuConfig)
+})
 
 const menuGroupKeys = menuConfig.filter((item) => item.children).map((item) => item.key)
 
@@ -82,19 +86,27 @@ function handleTabMousedown(e: MouseEvent, path: string) {
   }
 }
 
-const userDropdownOptions = computed(() => [
-  {
-    label: t('layout.logout'),
-    key: 'logout',
-    icon: renderIcon(LogOutOutline),
-  },
-])
+const userDropdownOptions = computed(() => {
+  void locale.value
+  return [
+    {
+      label: t('layout.logout'),
+      key: 'logout',
+      icon: renderIcon(LogOutOutline),
+    },
+  ]
+})
 
 function handleUserDropdown(key: string | number) {
   if (key === 'logout') {
     authStore.logout()
     void router.push('/login')
   }
+}
+
+function openWeappPortal() {
+  const { href } = router.resolve({ path: '/mobile' })
+  window.open(href, '_blank', 'noopener,noreferrer')
 }
 </script>
 
@@ -122,6 +134,12 @@ function handleUserDropdown(key: string | number) {
       </div>
       <div class="app-topbar__right">
         <span class="app-topbar__hint">{{ t('layout.appSubtitle') }}</span>
+        <NButton type="primary" size="small" class="app-topbar__weapp" @click="openWeappPortal">
+          <template #icon>
+            <NIcon :component="PhonePortraitOutline" />
+          </template>
+          {{ t('layout.weappEntry') }}
+        </NButton>
         <LanguageSwitch variant="light" />
         <NDropdown :options="userDropdownOptions" trigger="click" @select="handleUserDropdown">
           <div class="app-topbar__user">
@@ -178,7 +196,7 @@ function handleUserDropdown(key: string | number) {
           class="app-content"
           :native-scrollbar="false"
         >
-          <RouterView />
+          <RouterView :key="locale" />
         </NLayoutContent>
       </NLayout>
     </NLayout>

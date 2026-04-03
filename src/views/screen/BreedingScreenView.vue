@@ -11,6 +11,7 @@ import { useBreedingImmunityStore } from '@/stores/breeding/immunity'
 import KpiCard from './components/KpiCard.vue'
 import ScreenPanel from './components/ScreenPanel.vue'
 import DetailDialog, { type DetailSection } from './components/DetailDialog.vue'
+import ScreenMapSlot from './components/ScreenMapSlot.vue'
 
 const cowStore = useBaseCowStore()
 const farmerStore = useBaseFarmerStore()
@@ -70,14 +71,8 @@ const breedAgg = computed(() => {
   return [...m.entries()].map(([name, value]) => ({ name, value }))
 })
 
-const sexAgg = computed(() => {
-  const m = new Map<string, number>()
-  for (const c of cows.value) {
-    const s = c.sex || '未知'
-    m.set(s, (m.get(s) ?? 0) + 1)
-  }
-  return [...m.entries()].map(([name, value]) => ({ name, value }))
-})
+/** 养殖页：品种横向条（与总览玫瑰图区分） */
+const breedBarSorted = computed(() => [...breedAgg.value].sort((a, b) => b.value - a.value).slice(0, 12))
 
 const milkByDate = computed(() => {
   const m = new Map<string, number>()
@@ -98,27 +93,18 @@ const immunityByVaccine = computed(() => {
     .sort((a, b) => b.value - a.value)
 })
 
-const anim = { animationDuration: 1100, animationEasing: 'cubicOut' as const }
-const chartPalette = ['#22d3ee', '#38bdf8', '#a78bfa', '#fbbf24', '#34d399', '#f472b6', '#94a3b8']
+const sexAgg = computed(() => {
+  const m = new Map<string, number>()
+  for (const c of cows.value) {
+    const s = c.sex || '未知'
+    m.set(s, (m.get(s) ?? 0) + 1)
+  }
+  return [...m.entries()].map(([name, value]) => ({ name, value }))
+})
 
-const optBreedRose = computed(() => ({
-  ...anim,
-  color: chartPalette,
-  tooltip: { trigger: 'item', textStyle: { color: '#e2e8f0' }, backgroundColor: 'rgba(15,23,42,0.92)' },
-  legend: { bottom: 0, textStyle: { color: '#94a3b8', fontSize: 11 } },
-  series: [
-    {
-      name: '品种',
-      type: 'pie',
-      radius: [20, 88],
-      center: ['50%', '44%'],
-      roseType: 'area',
-      itemStyle: { borderRadius: 6 },
-      label: { color: '#cbd5e1' },
-      data: breedAgg.value.map((d) => ({ name: d.name, value: d.value })),
-    },
-  ],
-}))
+const anim = { animationDuration: 1100, animationEasing: 'cubicOut' as const }
+
+const chartPalette = ['#22d3ee', '#38bdf8', '#a78bfa', '#fbbf24', '#34d399', '#f472b6', '#94a3b8']
 
 const optSexPie = computed(() => ({
   ...anim,
@@ -129,8 +115,8 @@ const optSexPie = computed(() => ({
     {
       name: '性别',
       type: 'pie',
-      radius: ['32%', '58%'],
-      center: ['50%', '46%'],
+      radius: ['34%', '62%'],
+      center: ['50%', '48%'],
       itemStyle: { borderRadius: 4 },
       label: { color: '#cbd5e1' },
       data: sexAgg.value.map((d) => ({ name: d.name, value: d.value })),
@@ -248,6 +234,36 @@ const optFarmerBar = computed(() => {
   }
 })
 
+const optBreedBar = computed(() => ({
+  ...anim,
+  color: ['#34d399'],
+  tooltip: {
+    trigger: 'axis',
+    axisPointer: { type: 'shadow' },
+    textStyle: { color: '#e2e8f0' },
+    backgroundColor: 'rgba(15,23,42,0.92)',
+  },
+  grid: { left: '2%', right: '6%', bottom: '2%', top: '2%', containLabel: true },
+  xAxis: {
+    type: 'value',
+    axisLabel: { color: '#94a3b8', fontSize: 10 },
+    splitLine: { lineStyle: { color: 'rgba(51,65,85,0.45)' } },
+  },
+  yAxis: {
+    type: 'category',
+    data: breedBarSorted.value.map((d) => (d.name.length > 12 ? `${d.name.slice(0, 11)}…` : d.name)),
+    axisLabel: { color: '#94a3b8', fontSize: 10 },
+    axisLine: { show: false },
+  },
+  series: [
+    {
+      type: 'bar',
+      data: breedBarSorted.value.map((d) => d.value),
+      itemStyle: { borderRadius: [0, 4, 4, 0] },
+    },
+  ],
+}))
+
 const detailShow = ref(false)
 const detailTitle = ref('')
 const detailSections = ref<DetailSection[] | undefined>(undefined)
@@ -267,9 +283,7 @@ function openDetail(payload: {
   detailShow.value = true
 }
 
-function onBreedClick(e: any) {
-  const name = e.name ?? e?.data?.name
-  if (!name) return
+function openBreedDetail(name: string) {
   const list = cows.value.filter((c) => (c.breed || '其他') === name)
   openDetail({
     title: `品种「${name}」奶牛明细`,
@@ -282,6 +296,13 @@ function onBreedClick(e: any) {
     ],
     data: list.map((r) => ({ ...r })) as Record<string, unknown>[],
   })
+}
+
+function onBreedBarClick(e: any) {
+  const idx = typeof e.dataIndex === 'number' ? e.dataIndex : -1
+  const row = idx >= 0 ? breedBarSorted.value[idx] : undefined
+  if (!row) return
+  openBreedDetail(row.name)
 }
 
 function onSexClick(e: any) {
@@ -337,11 +358,7 @@ function onImmunityBarClick(e: any) {
   })
 }
 
-function onTownshipMainClick(e: any) {
-  const idx = typeof e.dataIndex === 'number' ? e.dataIndex : -1
-  const keys = townshipKeysSorted.value
-  const township = idx >= 0 ? keys[idx] : undefined
-  if (!township) return
+function openTownshipDetail(township: string) {
   const farmersIn = farmers.value.filter((f) => f.townshipName === township)
   const cowsIn = cows.value.filter((c) => farmersIn.some((f) => f.id === c.farmerId))
   openDetail({
@@ -370,6 +387,14 @@ function onTownshipMainClick(e: any) {
   })
 }
 
+function onTownshipMainClick(e: any) {
+  const idx = typeof e.dataIndex === 'number' ? e.dataIndex : -1
+  const keys = townshipKeysSorted.value
+  const township = idx >= 0 ? keys[idx] : undefined
+  if (!township) return
+  openTownshipDetail(township)
+}
+
 function onFarmerBarClick(e: any) {
   const idx = typeof e.dataIndex === 'number' ? e.dataIndex : -1
   const entry = idx >= 0 ? farmerBarEntries.value[idx] : undefined
@@ -382,7 +407,7 @@ function onFarmerBarClick(e: any) {
       { title: '户主', key: 'headName', width: 100 },
       { title: '行政村', key: 'villageName', width: 100 },
       { title: '电话', key: 'phone', width: 140 },
-      { title: '养殖条件', key: 'breedingCondition', ellipsis: { tooltip: true } },
+      { title: '配套设施', key: 'facilityDesc', ellipsis: { tooltip: true } },
     ],
     data: farmersIn.map((r) => ({ ...r })) as Record<string, unknown>[],
   })
@@ -391,51 +416,41 @@ function onFarmerBarClick(e: any) {
 
 <template>
   <div class="breeding-screen">
-    <section class="breeding-screen__kpis">
-      <KpiCard variant="row" label="在档奶牛" :target="cows.length" unit="头" />
-      <KpiCard variant="row" label="登记养殖户" :target="farmers.length" unit="户" />
-      <KpiCard variant="row" label="免疫记录" :target="immunityCount" unit="条" />
-      <KpiCard variant="row" label="产奶记录" :target="milkRows.length" unit="条" />
-      <KpiCard variant="row" label="最近统计日产奶" :target="latestDayMilkKg" unit="kg" :decimals="1" />
-      <KpiCard variant="row" label="品种数" :target="breedAgg.length" unit="种" />
-    </section>
-
+    <div class="breeding-screen__kpi-strip">
+      <KpiCard variant="strip" label="在档奶牛" :target="cows.length" unit="头" />
+      <KpiCard variant="strip" label="登记养殖户" :target="farmers.length" unit="户" />
+      <KpiCard variant="strip" label="免疫记录" :target="immunityCount" unit="条" />
+      <KpiCard variant="strip" label="产奶记录" :target="milkRows.length" unit="条" />
+      <KpiCard variant="strip" label="最近统计日产奶" :target="latestDayMilkKg" unit="kg" :decimals="1" />
+      <KpiCard variant="strip" label="品种数" :target="breedAgg.length" unit="种" />
+    </div>
     <div class="breeding-screen__cols">
-      <aside class="breeding-screen__col">
-        <ScreenPanel variant="side" title="牛群品种分布" hint="玫瑰图">
-          <div class="breeding-screen__chart-wrap">
-            <VChart class="breeding-screen__chart" :option="optBreedRose" autoresize @click="onBreedClick" />
+      <aside class="breeding-screen__col breeding-screen__col--scroll">
+        <ScreenPanel variant="side" title="乡镇养殖对比" hint="存栏与户数">
+          <div class="breeding-screen__chart-wrap breeding-screen__chart-wrap--loose">
+            <VChart class="breeding-screen__chart" :option="optTownshipMain" autoresize @click="onTownshipMainClick" />
           </div>
         </ScreenPanel>
-        <ScreenPanel variant="side" title="产奶趋势" hint="按日汇总">
-          <div class="breeding-screen__chart-wrap">
-            <VChart class="breeding-screen__chart" :option="optMilkLine" autoresize @click="onMilkLineClick" />
-          </div>
-        </ScreenPanel>
-        <ScreenPanel variant="side" title="性别结构" hint="在档牛">
-          <div class="breeding-screen__chart-wrap">
-            <VChart class="breeding-screen__chart" :option="optSexPie" autoresize @click="onSexClick" />
+        <ScreenPanel variant="side" title="品种存栏 TOP" hint="按头数排序">
+          <div class="breeding-screen__chart-wrap breeding-screen__chart-wrap--loose">
+            <VChart class="breeding-screen__chart" :option="optBreedBar" autoresize @click="onBreedBarClick" />
           </div>
         </ScreenPanel>
       </aside>
 
-      <main class="breeding-screen__col breeding-screen__col--main">
-        <ScreenPanel variant="center" title="乡镇养殖对比" hint="存栏与户数">
-          <div class="breeding-screen__chart-wrap breeding-screen__chart-wrap--tall">
-            <VChart class="breeding-screen__chart" :option="optTownshipMain" autoresize @click="onTownshipMainClick" />
-          </div>
-        </ScreenPanel>
-        <ScreenPanel variant="center" title="免疫剂次" hint="按疫苗">
-          <div class="breeding-screen__chart-wrap">
-            <VChart class="breeding-screen__chart" :option="optImmunityBar" autoresize @click="onImmunityBarClick" />
-          </div>
-        </ScreenPanel>
+      <main class="breeding-screen__col breeding-screen__col--map">
+        <ScreenMapSlot />
       </main>
 
-      <aside class="breeding-screen__col">
-        <ScreenPanel variant="side" title="养殖户分布" hint="按乡镇 TOP">
-          <div class="breeding-screen__chart-wrap">
+      <aside class="breeding-screen__col breeding-screen__col--scroll">
+        <ScreenPanel variant="side" title="养殖户分布" hint="按乡镇">
+          <div class="breeding-screen__chart-wrap breeding-screen__chart-wrap--loose">
             <VChart class="breeding-screen__chart" :option="optFarmerBar" autoresize @click="onFarmerBarClick" />
+          </div>
+        </ScreenPanel>
+        <ScreenPanel variant="side" title="性别结构" hint="在档牛">
+          <div class="breeding-screen__chart-wrap breeding-screen__chart-wrap--loose-pie">
+            <VChart class="breeding-screen__chart" :option="optSexPie" autoresize @click="onSexClick" />
           </div>
         </ScreenPanel>
       </aside>
@@ -457,19 +472,26 @@ function onFarmerBarClick(e: any) {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.42rem;
 }
 
-.breeding-screen__kpis {
+.breeding-screen__kpi-strip {
   flex-shrink: 0;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0.4rem;
+  gap: 0.32rem;
+  align-items: stretch;
 }
 
-@media (max-width: 96rem) {
-  .breeding-screen__kpis {
+@media (max-width: 72rem) {
+  .breeding-screen__kpi-strip {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 40rem) {
+  .breeding-screen__kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -477,32 +499,41 @@ function onFarmerBarClick(e: any) {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 0.85fr);
-  gap: 0.45rem;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 2.25fr) minmax(0, 1.05fr);
+  gap: 0.48rem;
   align-items: stretch;
 }
 
 @media (max-width: 90rem) {
   .breeding-screen__cols {
     grid-template-columns: 1fr;
+    overflow-y: auto;
   }
 }
 
 .breeding-screen__col {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.48rem;
   min-width: 0;
   min-height: 0;
 }
 
-.breeding-screen__col .screen-panel {
-  flex: 1;
+.breeding-screen__col--scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 2px;
+}
+
+.breeding-screen__col--scroll .sp {
+  flex: 1 1 0;
   min-height: 0;
 }
 
-.breeding-screen__col--main > .screen-panel:first-child {
-  flex: 1.2;
+.breeding-screen__col--map {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .breeding-screen__chart-wrap {
@@ -512,8 +543,14 @@ function onFarmerBarClick(e: any) {
   flex-direction: column;
 }
 
-.breeding-screen__chart-wrap--tall {
-  flex: 1.15;
+.breeding-screen__chart-wrap--loose {
+  flex: 1;
+  min-height: clamp(13rem, 30vh, 20rem);
+}
+
+.breeding-screen__chart-wrap--loose-pie {
+  flex: 1;
+  min-height: clamp(12rem, 28vh, 18rem);
 }
 
 .breeding-screen__chart {

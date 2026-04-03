@@ -1,0 +1,227 @@
+/* 手机壳 + 微信风导航/底栏（门户与子页共用） */
+
+.weapp-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1.25rem 1rem;
+  box-sizing: border-box;
+  background:
+    radial-gradient(ellipse 120% 80% at 50% -10%, rgba(103, 157, 63, 0.12), transparent 50%),
+    radial-gradient(ellipse 80% 50% at 80% 100%, rgba(103, 157, 63, 0.08), transparent 45%),
+    linear-gradient(165deg, #2e3034 0%, #1a1b1e 45%, #121315 100%);
+}
+
+.weapp-device {
+  width: 100%;
+  max-width: 390px;
+  max-height: min(calc(100dvh - 2.5rem), 844px);
+  height: min(calc(100dvh - 2.5rem), 844px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 2.5rem;
+  padding: 10px;
+  box-sizing: border-box;
+  background: linear-gradient(160deg, #3a3a3e 0%, #1e1e22 40%, #0f0f12 100%);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.07),
+    0 2px 4px rgba(0, 0, 0, 0.35) inset,
+    0 40px 80px -12px rgba(0, 0, 0, 0.65);
+  position: relative;
+}
+
+.weapp {
+  --wx-green: #07c160;
+  --wx-green-dark: #06ad56;
+  --wx-bg: #ededed;
+  --wx-text: #181818;
+  --wx-sub: #888888;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--wx-bg);
+  color: var(--wx-text);
+  font-family:
+    'PingFang SC',
+    'Microsoft YaHei',
+    system-ui,
+    sans-serif;
+  border-radius: 1.85rem;
+  overflow: hidden;
+}
+
+@media (max-width: 440px) {
+  .weapp-shell {
+    padding: 0;
+    align-items: stretch;
+    background: #ededed;
+  }
+  .weapp-device {
+    max-width: none;
+    max-height: none;
+    height: 100dvh;
+    min-height: 100vh;
+    border-radius: 0;
+    padding: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+  .weapp {
+    border-radius: 0;
+  }
+}
+
+.weapp__status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 14px 4px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  background: #ededed;
+}
+.weapp__signals {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.weapp__dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #333;
+  box-shadow:
+    7px 0 0 #333,
+    14px 0 0 #333;
+}
+.weapp__wifi {
+  width: 14px;
+  height: 10px;
+  border: 2px solid #333;
+  border-top: none;
+  border-radius: 0 0 7px 7px;
+  margin-left: 6px;
+  opacity: 0.85;
+}
+.weapp__battery {
+  width: 22px;
+  height: 11px;
+  border: 1.5px solid #333;
+  border-radius: 2px;
+  margin-left: 4px;
+  position: relative;
+}
+.weapp__battery::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  top: 3px;
+  width: 2px;
+  height: 5px;
+  background: #333;
+  border-radius: 0 1px 1px 0;
+}
+.weapp__battery::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  bottom: 2px;
+  width: 65%;
+  background: var(--wx-green);
+  border-radius: 1px;
+}
+
+.weapp__nav {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr 2.5rem;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 6px 8px;
+  background: #ededed;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+.weapp__nav--sub {
+  grid-template-columns: 4rem 1fr 4rem;
+}
+.weapp__nav-back {
+  border: none;
+  background: transparent;
+  color: #576b95;
+  font-size: 15px;
+  padding: 8px 4px;
+  cursor: pointer;
+  text-align: left;
+}
+.weapp__nav-title-wrap {
+  text-align: center;
+  min-width: 0;
+}
+.weapp__nav-title {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.weapp__nav-sub {
+  display: block;
+  font-size: 11px;
+  color: var(--wx-sub);
+  margin-top: 2px;
+}
+.weapp__nav-more {
+  text-align: right;
+  font-size: 18px;
+  color: #333;
+  letter-spacing: -2px;
+  padding-right: 4px;
+}
+.weapp__nav-placeholder {
+  width: 1px;
+}
+
+.weapp__main {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 12px 8px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.weapp__main--embed {
+  padding: 6px 6px 4px;
+  background: #ededed;
+}
+
+.weapp__tabbar {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: space-around;
+  align-items: stretch;
+  padding: 6px 0 calc(8px + env(safe-area-inset-bottom, 0));
+  background: #f7f7f7;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+}
+.weapp__tab {
+  flex: 1;
+  border: none;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 10px;
+  color: #7d7d7d;
+  cursor: pointer;
+  padding: 4px;
+}
+.weapp__tab--on {
+  color: var(--wx-green);
+}

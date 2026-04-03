@@ -1,0 +1,78 @@
+/* 业务页嵌入小程序壳时的紧凑样式（与电脑端同一组件） */
+
+.mobile-app-chrome .weapp__main--embed {
+  -webkit-overflow-scrolling: touch;
+}
+
+.mobile-app-chrome .page-card {
+  border-radius: 12px !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06) !important;
+}
+
+.mobile-app-chrome .page-card.page-card--fill {
+  height: auto !important;
+  min-height: 0 !important;
+  flex: none !important;
+}
+
+.mobile-app-chrome .base-page--table {
+  min-height: auto !important;
+  padding-bottom: 8px;
+}
+
+.mobile-app-chrome .n-card-header {
+  padding: 10px 12px 6px !important;
+  font-size: 15px !important;
+}
+
+.mobile-app-chrome .n-card__content {
+  padding: 8px 10px 12px !important;
+}
+
+.mobile-app-chrome .n-data-table {
+  font-size: 12px;
+}
+
+.mobile-app-chrome .n-data-table-th {
+  padding: 6px 6px !important;
+}
+
+.mobile-app-chrome .n-data-table-td {
+  padding: 6px 6px !important;
+}
+
+.mobile-app-chrome .n-pagination {
+  flex-wrap: wrap;
+  justify-content: center !important;
+  margin-top: 8px !important;
+}
+
+.mobile-app-chrome .n-space {
+  flex-wrap: wrap !important;
+}
+
+/* 看板：窄屏单列 */
+.mobile-app-chrome .dashboard__kpis {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+.mobile-app-chrome .dashboard__row--charts {
+  grid-template-columns: 1fr !important;
+}
+
+.mobile-app-chrome .dashboard__row--split {
+  grid-template-columns: 1fr !important;
+}
+
+.mobile-app-chrome .dashboard__chart--h260 {
+  height: 200px !important;
+}
+
+.mobile-app-chrome .dashboard {
+  gap: 0.65rem;
+}
+
+/* 项目管理顶栏换行 */
+.mobile-app-chrome .project-mgmt__filters {
+  flex-wrap: wrap !important;
+}

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { h, ref, computed, watch } from 'vue'
-import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import {
   NCard,
@@ -13,27 +12,23 @@ import {
   NModal,
   NForm,
   NFormItem,
-  NRadioGroup,
-  NRadio,
-  NSelect,
   useDialog,
   useMessage,
   type DataTableColumns,
 } from 'naive-ui'
-import { SearchOutline, AddOutline, CreateOutline, TrashOutline } from '@vicons/ionicons5'
+import { SearchOutline, CreateOutline, TrashOutline } from '@vicons/ionicons5'
 import { useBaseRegionStore } from '@/stores/base/region'
 import { useBaseFarmerStore } from '@/stores/base/farmer'
-import { useFrontendPagination } from '@/composables/useFrontendPagination'
 import { pickMockBilingual } from '@/composables/useMockBilingual'
 import type { AppLocale } from '@/i18n'
-import type { RegionRow } from '@/mock/base/region'
+import type { RegionRow, RegionType } from '@/mock/base/region'
 import { useI18n } from 'vue-i18n'
 
 const { t, locale } = useI18n()
 function pick(zh: string, bo?: string) {
   return pickMockBilingual(locale.value as AppLocale, zh, bo)
 }
-const router = useRouter()
+
 const regionStore = useBaseRegionStore()
 const farmerStore = useBaseFarmerStore()
 const { tree } = storeToRefs(regionStore)
@@ -47,130 +42,103 @@ function rowMatches(r: RegionRow, q: string, lower: string): boolean {
   if (r.name.toLowerCase().includes(lower) || r.code.includes(q) || (r.contact?.includes(q) ?? false))
     return true
   if (r.nameBo?.includes(q)) return true
-  if (r.groupNames?.includes(q) || (r.groupNamesBo?.includes(q) ?? false)) return true
   return false
 }
 
-function townshipMatchesKeyword(tw: RegionRow, q: string): boolean {
-  if (!q.trim()) return true
-  const lower = q.toLowerCase()
-  if (rowMatches(tw, q, lower)) return true
-  for (const v of tw.children ?? []) {
-    if (rowMatches(v, q, lower)) return true
+function filterTree(rows: RegionRow[], q: string): RegionRow[] {
+  const tq = q.trim()
+  if (!tq) return rows
+  const lower = tq.toLowerCase()
+  const out: RegionRow[] = []
+  for (const r of rows) {
+    const sub = r.children?.length ? filterTree(r.children, q) : []
+    const self = rowMatches(r, tq, lower)
+    if (self) {
+      out.push({ ...r, children: r.children })
+    } else if (sub.length) {
+      out.push({ ...r, children: sub })
+    }
   }
-  return false
+  return out
 }
 
-/** 仅乡镇一级列表，行政村在子页面维护 */
-const displayData = computed(() => tree.value.filter((tw) => townshipMatchesKeyword(tw, keyword.value)))
+const displayData = computed(() => filterTree(tree.value, keyword.value))
 
-const rowTotal = computed(() => displayData.value.length)
-const { pagination, resetPage } = useFrontendPagination(rowTotal)
-watch(keyword, () => resetPage())
+const expandedRowKeys = ref<string[]>([])
+watch(
+  () => tree.value.map((r) => r.id).join(','),
+  () => {
+    if (expandedRowKeys.value.length === 0 && tree.value[0]?.id) {
+      expandedRowKeys.value = [tree.value[0]!.id]
+    }
+  },
+  { immediate: true },
+)
 
 const modalShow = ref(false)
-const modalMode = ref<'add' | 'edit'>('add')
-const addKind = ref<'township' | 'village'>('township')
 const editId = ref<string | null>(null)
-const editRowType = ref<'township' | 'village' | null>(null)
-const parentTownshipId = ref<string | null>(null)
+const editRowType = ref<RegionType | null>(null)
+const form = ref({ name: '', code: '', contact: '' })
 
-const formTownship = ref({ name: '', code: '', contact: '' })
-const formVillage = ref({ name: '', code: '', contact: '', groupNames: '' })
-
-const townshipSelectOptions = computed(() => {
-  void locale.value
-  return tree.value.map((t) => ({ label: pick(t.name, t.nameBo), value: t.id }))
-})
-
-watch(modalShow, (open) => {
-  if (!open) {
-    editId.value = null
-    editRowType.value = null
+function typeLabel(tp: RegionType): string {
+  switch (tp) {
+    case 'township':
+      return t('region.typeTownship')
+    case 'village':
+      return t('region.typeVillage')
+    case 'group':
+      return t('region.typeGroup')
+    default:
+      return tp
   }
-})
+}
 
-function openAdd() {
-  modalMode.value = 'add'
-  addKind.value = 'township'
-  parentTownshipId.value = townshipSelectOptions.value[0]?.value ?? null
-  formTownship.value = { name: '', code: '', contact: '' }
-  formVillage.value = { name: '', code: '', contact: '', groupNames: '' }
-  modalShow.value = true
+function tagType(tp: RegionType): 'default' | 'info' | 'success' | 'warning' {
+  if (tp === 'township') return 'info'
+  if (tp === 'village') return 'warning'
+  return 'default'
 }
 
 function openEdit(row: RegionRow) {
-  modalMode.value = 'edit'
   editId.value = row.id
   editRowType.value = row.type
-  if (row.type === 'township') {
-    formTownship.value = {
-      name: row.name,
-      code: row.code,
-      contact: row.contact ?? '',
-    }
-  } else {
-    formVillage.value = {
-      name: row.name,
-      code: row.code,
-      contact: row.contact ?? '',
-      groupNames: row.groupNames ?? '',
-    }
+  form.value = {
+    name: row.name,
+    code: row.code,
+    contact: row.contact ?? '',
   }
   modalShow.value = true
 }
 
 function submitModal() {
-  if (modalMode.value === 'add') {
-    if (addKind.value === 'township') {
-      if (!formTownship.value.name.trim() || !formTownship.value.code.trim()) {
-        message.warning(t('region.msgFillTownship'))
-        return
-      }
-      regionStore.addTownship({
-        name: formTownship.value.name,
-        code: formTownship.value.code,
-        contact: formTownship.value.contact,
-      })
-      message.success(t('region.msgSuccessTownship'))
-    } else {
-      if (!parentTownshipId.value) {
-        message.warning(t('region.msgSelectTownship'))
-        return
-      }
-      if (!formVillage.value.name.trim() || !formVillage.value.code.trim()) {
-        message.warning(t('region.msgFillVillage'))
-        return
-      }
-      regionStore.addVillage(parentTownshipId.value, {
-        name: formVillage.value.name,
-        code: formVillage.value.code,
-        contact: formVillage.value.contact,
-        groupNames: formVillage.value.groupNames,
-      })
-      message.success(t('region.msgSuccessVillage'))
-    }
-  } else if (editId.value) {
-    const id = editId.value
-    const loc = regionStore.findNode(id)
-    if (!loc) return
-    if (loc.node.type === 'township') {
-      regionStore.updateNode(id, {
-        name: formTownship.value.name,
-        code: formTownship.value.code,
-        contact: formTownship.value.contact,
-      })
-    } else {
-      regionStore.updateNode(id, {
-        name: formVillage.value.name,
-        code: formVillage.value.code,
-        contact: formVillage.value.contact,
-        groupNames: formVillage.value.groupNames,
-      })
-    }
-    message.success(t('common.saved'))
+  const id = editId.value
+  if (!id || !form.value.name.trim() || !form.value.code.trim()) {
+    message.warning(t('region.msgFillNameCode'))
+    return
   }
+  const patch: Parameters<typeof regionStore.updateNode>[1] = {
+    name: form.value.name,
+    code: form.value.code,
+  }
+  if (editRowType.value !== 'group') {
+    patch.contact = form.value.contact
+  }
+  regionStore.updateNode(id, patch)
+  message.success(t('common.saved'))
   modalShow.value = false
+}
+
+function deleteScopeKey(tp: RegionType): string {
+  switch (tp) {
+    case 'township':
+      return t('region.deleteScopeTownship')
+    case 'village':
+      return t('region.deleteScopeVillage')
+    case 'group':
+      return t('region.deleteScopeGroup')
+    default:
+      return ''
+  }
 }
 
 function confirmDelete(row: RegionRow) {
@@ -179,8 +147,7 @@ function confirmDelete(row: RegionRow) {
     message.warning(t('region.msgHasFarmers'))
     return
   }
-  const scope =
-    row.type === 'township' ? t('region.deleteScopeTownship') : t('region.deleteScopeVillage')
+  const scope = deleteScopeKey(row.type)
   dialog.warning({
     title: t('common.confirmDeleteTitle'),
     content: t('region.deleteContent', { scope, name: pick(row.name, row.nameBo) }),
@@ -196,100 +163,81 @@ function confirmDelete(row: RegionRow) {
 const columns = computed((): DataTableColumns<RegionRow> => {
   void locale.value
   return [
-  {
-    title: t('common.townshipNameCol'),
-    key: 'name',
-    minWidth: 160,
-    ellipsis: { tooltip: true },
-    render(row) {
-      return pick(row.name, row.nameBo)
+    {
+      title: t('region.nameCol'),
+      key: 'name',
+      minWidth: 200,
+      ellipsis: { tooltip: true },
+      render(row) {
+        return pick(row.name, row.nameBo)
+      },
     },
-  },
-  {
-    title: t('common.code'),
-    key: 'code',
-    width: 140,
-  },
-  {
-    title: t('common.type'),
-    key: 'type',
-    width: 100,
-    render() {
-      return h(
-        NTag,
-        { size: 'small', type: 'info', bordered: false },
-        { default: () => t('region.typeTownship') },
-      )
+    {
+      title: t('common.code'),
+      key: 'code',
+      width: 150,
     },
-  },
-  {
-    title: t('common.contactPhone'),
-    key: 'contact',
-    width: 140,
-    ellipsis: { tooltip: true },
-  },
-  {
-    title: t('common.villageCount'),
-    key: 'vCnt',
-    width: 100,
-    align: 'center',
-    render(row) {
-      return row.children?.length ?? 0
+    {
+      title: t('region.levelCol'),
+      key: 'type',
+      width: 110,
+      render(row) {
+        return h(
+          NTag,
+          { size: 'small', type: tagType(row.type), bordered: false },
+          { default: () => typeLabel(row.type) },
+        )
+      },
     },
-  },
-  {
-    title: t('common.actions'),
-    key: 'actions',
-    width: 220,
-    fixed: 'right',
-    render(row) {
-      return h(
-        NSpace,
-        { size: 10, align: 'center', wrap: false },
-        {
-          default: () => [
-            h(
-              NButton,
-              {
-                text: true,
-                type: 'info',
-                size: 'small',
-                onClick: () =>
-                  router.push({ name: 'base-region-township', params: { townshipId: row.id } }),
-              },
-              { default: () => t('common.villageManageBtn') },
-            ),
-            h(
-              NButton,
-              {
-                text: true,
-                type: 'primary',
-                size: 'small',
-                onClick: () => openEdit(row),
-              },
-              {
-                default: () => t('common.edit'),
-                icon: () => h(NIcon, null, { default: () => h(CreateOutline) }),
-              },
-            ),
-            h(
-              NButton,
-              {
-                text: true,
-                size: 'small',
-                onClick: () => confirmDelete(row),
-              },
-              {
-                default: () => t('common.delete'),
-                icon: () => h(NIcon, null, { default: () => h(TrashOutline) }),
-              },
-            ),
-          ],
-        },
-      )
+    {
+      title: t('common.contactPhone'),
+      key: 'contact',
+      width: 140,
+      ellipsis: { tooltip: true },
+      render(row) {
+        return row.contact ?? '—'
+      },
     },
-  },
-]
+    {
+      title: t('common.actions'),
+      key: 'actions',
+      width: 168,
+      fixed: 'right',
+      render(row) {
+        const showDelete = true
+        const editBtn = h(
+          NButton,
+          {
+            text: true,
+            type: 'primary',
+            size: 'small',
+            onClick: () => openEdit(row),
+          },
+          {
+            default: () => t('common.edit'),
+            icon: () => h(NIcon, null, { default: () => h(CreateOutline) }),
+          },
+        )
+        const delBtn = h(
+          NButton,
+          {
+            text: true,
+            size: 'small',
+            onClick: () => confirmDelete(row),
+          },
+          {
+            default: () => t('common.delete'),
+            icon: () => h(NIcon, null, { default: () => h(TrashOutline) }),
+          },
+        )
+        return h(
+          NSpace,
+          { size: 10, align: 'center', wrap: false },
+          { default: () => (showDelete ? [editBtn, delBtn] : [editBtn]) },
+        )
+      },
+    },
+  ]
 })
 
 function handleSearch() {
@@ -299,10 +247,6 @@ function handleSearch() {
 
 <template>
   <NCard class="page-card page-card--fill" :title="t('region.pageTitle')" :bordered="false">
-    <template #header-extra>
-      <span class="page-card__hint">{{ t('region.hint') }}</span>
-    </template>
-
     <div class="base-page base-page--table">
       <div class="base-page__toolbar">
         <NInput
@@ -318,12 +262,6 @@ function handleSearch() {
           </template>
           {{ t('common.search') }}
         </NButton>
-        <NButton type="primary" @click="openAdd">
-          <template #icon>
-            <AddOutline />
-          </template>
-          {{ t('common.add') }}
-        </NButton>
       </div>
 
       <div class="page-table-wrap">
@@ -334,9 +272,10 @@ function handleSearch() {
           :row-key="(row) => row.id"
           :bordered="false"
           :single-line="false"
-          :scroll-x="1000"
-          :pagination="pagination"
-          pagination-behavior-on-filter="first"
+          :scroll-x="900"
+          :pagination="false"
+          cascade
+          v-model:expanded-row-keys="expandedRowKeys"
         />
       </div>
     </div>
@@ -344,87 +283,20 @@ function handleSearch() {
     <NModal
       v-model:show="modalShow"
       preset="card"
-      :title="modalMode === 'add' ? t('region.modalAddTitle') : t('region.modalEditTitle')"
+      :title="t('region.modalEditTitle')"
       style="width: 32rem"
       :mask-closable="false"
     >
       <NForm label-placement="left" label-width="96">
-        <template v-if="modalMode === 'add'">
-          <NFormItem :label="t('region.formType')">
-            <NRadioGroup v-model:value="addKind" name="addKind">
-              <NRadio value="township">{{ t('region.typeTownship') }}</NRadio>
-              <NRadio value="village">{{ t('region.typeVillage') }}</NRadio>
-            </NRadioGroup>
-          </NFormItem>
-          <template v-if="addKind === 'village'">
-            <NFormItem :label="t('region.formParentTownship')">
-              <NSelect
-                v-model:value="parentTownshipId"
-                :placeholder="t('region.phSelectTownship')"
-                :options="townshipSelectOptions"
-              />
-            </NFormItem>
-            <NFormItem :label="t('region.formVillageName')">
-              <NInput v-model:value="formVillage.name" :placeholder="t('region.phVillageName')" />
-            </NFormItem>
-            <NFormItem :label="t('region.formVillageCode')">
-              <NInput v-model:value="formVillage.code" :placeholder="t('region.phVillageCode')" />
-            </NFormItem>
-            <NFormItem :label="t('common.contactPhone')">
-              <NInput v-model:value="formVillage.contact" :placeholder="t('region.phVillageContact')" />
-            </NFormItem>
-            <NFormItem :label="t('common.groupNames')">
-              <NInput
-                v-model:value="formVillage.groupNames"
-                type="textarea"
-                :placeholder="t('region.phGroupNames')"
-                :autosize="{ minRows: 2, maxRows: 4 }"
-              />
-            </NFormItem>
-          </template>
-          <template v-else>
-            <NFormItem :label="t('region.formTownshipName')">
-              <NInput v-model:value="formTownship.name" :placeholder="t('region.phTownshipName')" />
-            </NFormItem>
-            <NFormItem :label="t('region.formTownshipCode')">
-              <NInput v-model:value="formTownship.code" :placeholder="t('region.phTownshipCode')" />
-            </NFormItem>
-            <NFormItem :label="t('common.contactPhone')">
-              <NInput v-model:value="formTownship.contact" :placeholder="t('region.phTownshipContact')" />
-            </NFormItem>
-          </template>
-        </template>
-        <template v-else>
-          <template v-if="editRowType === 'township'">
-            <NFormItem :label="t('region.formTownshipName')">
-              <NInput v-model:value="formTownship.name" />
-            </NFormItem>
-            <NFormItem :label="t('region.formTownshipCode')">
-              <NInput v-model:value="formTownship.code" />
-            </NFormItem>
-            <NFormItem :label="t('common.contactPhone')">
-              <NInput v-model:value="formTownship.contact" />
-            </NFormItem>
-          </template>
-          <template v-else>
-            <NFormItem :label="t('region.formVillageName')">
-              <NInput v-model:value="formVillage.name" />
-            </NFormItem>
-            <NFormItem :label="t('region.formVillageCode')">
-              <NInput v-model:value="formVillage.code" />
-            </NFormItem>
-            <NFormItem :label="t('common.contactPhone')">
-              <NInput v-model:value="formVillage.contact" />
-            </NFormItem>
-            <NFormItem :label="t('common.groupNames')">
-              <NInput
-                v-model:value="formVillage.groupNames"
-                type="textarea"
-                :autosize="{ minRows: 2, maxRows: 4 }"
-              />
-            </NFormItem>
-          </template>
-        </template>
+        <NFormItem :label="t('region.nameCol')">
+          <NInput v-model:value="form.name" />
+        </NFormItem>
+        <NFormItem :label="t('common.code')">
+          <NInput v-model:value="form.code" />
+        </NFormItem>
+        <NFormItem v-if="editRowType !== 'group'" :label="t('common.contactPhone')">
+          <NInput v-model:value="form.contact" />
+        </NFormItem>
       </NForm>
 
       <template #footer>
@@ -438,12 +310,6 @@ function handleSearch() {
 </template>
 
 <style scoped>
-.page-card__hint {
-  font-size: 0.75rem;
-  color: #86909c;
-  font-weight: normal;
-}
-
 .base-page {
   display: flex;
   flex-direction: column;
