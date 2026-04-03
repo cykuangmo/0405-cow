@@ -1,0 +1,9 @@
+# Netlify 部署（拖拽 dist 或 CLI）时：单页应用路由回退
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[build]
+  publish = "dist"
+  command = "npm run build"
