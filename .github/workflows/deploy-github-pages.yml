@@ -31,8 +31,7 @@ jobs:
 
       - name: Build
         run: npm run build
-        env:
-          VITE_BASE_PATH: /cow-management/
+        # base 路径由仓库内 .env.production（VITE_BASE_PATH=/0405/）提供
 
       - name: SPA fallback for GitHub Pages
         run: cp dist/index.html dist/404.html
